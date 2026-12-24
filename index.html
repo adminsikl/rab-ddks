@@ -298,6 +298,67 @@
       });
     }
 
+    function applySnapshot(snapshot) {
+      if (!snapshot || !snapshot.ok) return false;
+      STATE.isLiveGas = true;
+      if (snapshot.access) STATE.access = snapshot.access;
+      if (Array.isArray(snapshot.pendapatan)) STATE.pendapatan = snapshot.pendapatan;
+      if (Array.isArray(snapshot.kegiatan)) STATE.kegiatan = snapshot.kegiatan;
+      if (Array.isArray(snapshot.rincian)) STATE.rincian = snapshot.rincian;
+      if (Array.isArray(snapshot.pengaturan)) STATE.pengaturan = snapshot.pengaturan;
+      document.getElementById("dataModeLabel").textContent = "Google Sheets";
+      return true;
+    }
+
+    async function syncAfterMutation(res) {
+      if (res && res.snapshot && applySnapshot(res.snapshot)) {
+        updateHeaderUI();
+        render();
+        return;
+      }
+      await loadAllData(false);
+    }
+
+    function syncPeriodToItem(tahun, semester) {
+      const t = String(tahun || "").trim();
+      const s = String(semester || "").trim();
+      let changed = false;
+      if (STATE.tahun !== "ALL" && t && STATE.tahun !== t) {
+        STATE.tahun = "ALL";
+        changed = true;
+      }
+      if (STATE.semester !== "ALL" && s && STATE.semester !== s) {
+        STATE.semester = "ALL";
+        changed = true;
+      }
+      if (changed) {
+        const sel = document.getElementById("globalPeriode");
+        if (sel) {
+          const exactVal = `${t}|${s}`;
+          const hasExact = Array.from(sel.options).some((o) => o.value === exactVal);
+          if (hasExact) {
+            STATE.tahun = t;
+            STATE.semester = s;
+            sel.value = exactVal;
+          } else {
+            STATE.tahun = "ALL";
+            STATE.semester = "ALL";
+            sel.value = "ALL|ALL";
+          }
+        }
+        updateHeaderUI();
+      }
+    }
+
+    function showAllPeriods() {
+      STATE.tahun = "ALL";
+      STATE.semester = "ALL";
+      const sel = document.getElementById("globalPeriode");
+      if (sel) sel.value = "ALL|ALL";
+      updateHeaderUI();
+      render();
+    }
+
     async function apiPost(payload) {
       if (!isGasConfigured()) {
         throw new Error("GAS_WEB_APP_URL belum dikonfigurasi.");
@@ -854,7 +915,14 @@
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                   ${filtered.length === 0 ? `
-                    <tr><td colspan="${editable ? 9 : 8}" class="px-4 py-10 text-center text-slate-400">Belum ada kegiatan pada bidang ${esc(bidangName)}.</td></tr>
+                    <tr><td colspan="${editable ? 9 : 8}" class="px-4 py-10 text-center text-slate-500">
+                      <div>Belum ada kegiatan pada bidang ${esc(bidangName)} untuk filter periode aktif (${esc(STATE.tahun === "ALL" ? "Semua Tahun" : STATE.tahun)} / ${esc(STATE.semester === "ALL" ? "Semua Semester" : "Semester " + STATE.semester)}).</div>
+                      ${STATE.kegiatan.some((item) => item.Bidang === bidangName) ? `
+                        <button onclick="showAllPeriods()" class="mt-2.5 px-3 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 font-semibold hover:bg-blue-100">
+                          Tampilkan Semua Tahun &amp; Semester (${STATE.kegiatan.filter((item) => item.Bidang === bidangName).length} kegiatan ditemukan)
+                        </button>
+                      ` : ""}
+                    </td></tr>
                   ` : filtered.map((k, idx) => {
                     const expanded = STATE.expandedIds.has(k.ID_Kegiatan);
                     const rList = STATE.rincian.filter((r) => r.ID_Kegiatan === k.ID_Kegiatan);
@@ -977,7 +1045,7 @@
               <div>
                 <label class="font-semibold text-slate-700 block mb-1">Bulan</label>
                 <select id="kBulan" class="w-full h-9 px-3 border border-slate-300 rounded-lg">
-                  ${BULAN_LIST.map((b) => `<option value="${b}" ${(existing ? existing.Bulan : "Januari") === b ? "selected" : ""}>${b}</option>`).join("")}
+                  ${BULAN_LIST.map((b) => `<option value="${b}" ${(existing ? existing.Bulan : (STATE.semester === "2" ? "Juli" : "Januari")) === b ? "selected" : ""}>${b}</option>`).join("")}
                 </select>
               </div>
               <div>
@@ -992,6 +1060,9 @@
             <div>
               <label class="font-semibold text-slate-700 block mb-1">Upload Proposal PDF (opsional)</label>
               <input id="kPropFile" type="file" accept="application/pdf" class="w-full text-xs" />
+              <p class="text-[11px] text-slate-500 mt-1 leading-relaxed">
+                Untuk menyimpan berkas Proposal ke Google Drive sebagai arsip &amp; syarat ACC sebelum mengisi nominal Realisasi. <b>Boleh dikosongkan</b> dan diunggah nanti lewat tombol <b>Dok</b>.
+              </p>
             </div>
           </div>
         `,
@@ -1042,7 +1113,8 @@
       try {
         Swal.fire({ title: "Menyimpan...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
         const res = await apiPost({ action: "saveKegiatan", data: form.data, proposalFile: form.proposalFile });
-        await loadAllData(false);
+        syncPeriodToItem(form.data.Tahun, form.data.Semester);
+        await syncAfterMutation(res);
         Swal.fire("Berhasil", res.message, "success");
       } catch (err) {
         Swal.fire("Gagal", err.message, "error");
@@ -1072,7 +1144,7 @@
       try {
         Swal.fire({ title: "Menghapus...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
         const res = await apiPost({ action: "deleteKegiatan", ID_Kegiatan: id });
-        await loadAllData(false);
+        await syncAfterMutation(res);
         Swal.fire("Berhasil", res.message, "success");
       } catch (err) {
         Swal.fire("Gagal", err.message, "error");
@@ -1178,7 +1250,7 @@
         Swal.fire({ title: "Menyimpan...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
         const res = await apiPost({ action: "saveRincian", data: form.data, notaFile: form.notaFile });
         STATE.expandedIds.add(idKegiatan);
-        await loadAllData(false);
+        await syncAfterMutation(res);
         Swal.fire("Berhasil", res.message, "success");
       } catch (err) {
         Swal.fire("Gagal", err.message, "error");
@@ -1198,8 +1270,8 @@
 
       try {
         Swal.fire({ title: "Menghapus...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-        await apiPost({ action: "deleteRincian", ID_Rincian: id });
-        await loadAllData(false);
+        const res = await apiPost({ action: "deleteRincian", ID_Rincian: id });
+        await syncAfterMutation(res);
         Swal.fire("Berhasil", "Rincian berhasil dihapus.", "success");
       } catch (err) {
         Swal.fire("Gagal", err.message, "error");
@@ -1255,29 +1327,30 @@
                 return Swal.fire("Berhasil (Demo)", "Status dokumen diperbarui.", "success");
               }
 
+              let docRes = null;
               if (type === "uploadProposal") {
                 const f = document.getElementById("dPropFile").files[0];
                 if (!f) return Swal.showValidationMessage("Pilih file Proposal PDF terlebih dahulu.");
                 const file = await fileToBase64(f);
                 Swal.fire({ title: "Mengunggah ke Drive...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-                await apiPost({ action: "uploadProposal", ID_Kegiatan: idKegiatan, file });
+                docRes = await apiPost({ action: "uploadProposal", ID_Kegiatan: idKegiatan, file });
               } else if (type === "accProposal") {
                 Swal.fire({ title: "Menyimpan...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-                await apiPost({ action: "updateProposalStatus", ID_Kegiatan: idKegiatan, Status_Proposal: "Disetujui" });
+                docRes = await apiPost({ action: "updateProposalStatus", ID_Kegiatan: idKegiatan, Status_Proposal: "Disetujui" });
               } else if (type === "revisiProposal") {
                 Swal.fire({ title: "Menyimpan...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-                await apiPost({ action: "updateProposalStatus", ID_Kegiatan: idKegiatan, Status_Proposal: "Revisi" });
+                docRes = await apiPost({ action: "updateProposalStatus", ID_Kegiatan: idKegiatan, Status_Proposal: "Revisi" });
               } else if (type === "uploadLaporan") {
                 const f = document.getElementById("dLpjFile").files[0];
                 if (!f) return Swal.showValidationMessage("Pilih file LPJ PDF terlebih dahulu.");
                 const file = await fileToBase64(f);
                 Swal.fire({ title: "Mengunggah ke Drive...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-                await apiPost({ action: "uploadLaporan", ID_Kegiatan: idKegiatan, file });
+                docRes = await apiPost({ action: "uploadLaporan", ID_Kegiatan: idKegiatan, file });
               } else if (type === "accLaporan") {
                 Swal.fire({ title: "Menyimpan...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-                await apiPost({ action: "updateLaporanStatus", ID_Kegiatan: idKegiatan, Status_Laporan: "Disetujui" });
+                docRes = await apiPost({ action: "updateLaporanStatus", ID_Kegiatan: idKegiatan, Status_Laporan: "Disetujui" });
               }
-              await loadAllData(false);
+              await syncAfterMutation(docRes);
               Swal.fire("Berhasil", "Dokumen berhasil diperbarui.", "success");
             } catch (err) {
               Swal.fire("Gagal", err.message, "error");
@@ -1398,7 +1471,8 @@
       try {
         Swal.fire({ title: "Menyimpan...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
         const res = await apiPost({ action: "savePendapatan", data });
-        await loadAllData(false);
+        syncPeriodToItem(data.Tahun, data.Semester);
+        await syncAfterMutation(res);
         Swal.fire("Berhasil", res.message, "success");
       } catch (err) {
         Swal.fire("Gagal", err.message, "error");
@@ -1418,8 +1492,8 @@
 
       try {
         Swal.fire({ title: "Menghapus...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-        await apiPost({ action: "deletePendapatan", ID_Dana: id });
-        await loadAllData(false);
+        const res = await apiPost({ action: "deletePendapatan", ID_Dana: id });
+        await syncAfterMutation(res);
         Swal.fire("Berhasil", "Data pendapatan berhasil dihapus.", "success");
       } catch (err) {
         Swal.fire("Gagal", err.message, "error");
@@ -1564,7 +1638,7 @@
       try {
         Swal.fire({ title: "Menyimpan...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
         const res = await apiPost({ action: "savePengaturan", items });
-        await loadAllData(false);
+        await syncAfterMutation(res);
         Swal.fire("Berhasil", res.message, "success");
       } catch (err) {
         Swal.fire("Gagal", err.message, "error");
