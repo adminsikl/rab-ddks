@@ -1,319 +1,1627 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
-    <meta http-equiv="Pragma" content="no-cache" />
-    <meta http-equiv="Expires" content="0" />
-    <title>Cookie check</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-    <style>
-      :root {
-        color-scheme: light dark;
-      }
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aplikasi RAB DDKS — Dashboard Anggaran</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Plus Jakarta Sans', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body { font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif; background: #f8fafc; color: #0f172a; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .print-only { display: none; }
+    @media print {
+      @page { size: A4 landscape; margin: 12mm; }
+      body { background: #fff !important; font-size: 11px !important; }
+      .no-print { display: none !important; }
+      .print-only { display: block !important; }
+      #mainWrap { margin-left: 0 !important; }
+      table { border-collapse: collapse !important; width: 100% !important; }
+      th, td { border: 1px solid #cbd5e1 !important; padding: 5px 7px !important; }
+    }
+  </style>
+<script src="/_aistudio-iframe.js?v=b4dec409"></script></head>
+<body class="bg-slate-50 text-slate-900 min-h-screen">
 
-      body {
-        font-family: 'Inter', Helvetica, Arial, sans-serif;
-        background: light-dark(#F8F8F7, #191919);
-        color: light-dark(#1f1f1f, #e3e3e3);
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        box-sizing: border-box;
-        min-height: 100vh;
-        margin: 0;
-        padding: 20px;
-        text-align: center;
-      }
+  <!-- MOBILE BACKDROP -->
+  <div id="sidebarBackdrop" class="fixed inset-0 bg-slate-900/50 z-30 hidden lg:hidden no-print" onclick="toggleSidebar(false)"></div>
 
-      .container {
-        background: light-dark(#FFFFFF, #1F1F1F);
-        padding: 32px;
-        border-radius: 16px;
-        border: 1px solid light-dark(#E2E3E4, #3E3E3E);
-        max-width: min(80%, 500px);
-        width: 100%;
-        color: light-dark(#2B2D31, #D4D4D4);
-      }
-
-      h1 {
-        font-size: 20px;
-        font-weight: 500;
-        margin-top: 1rem;
-        margin-bottom: 1rem;
-        color: light-dark(#2B2D31, #D4D4D4);
-      }
-
-      p {
-        font-size: 14px;
-        color: light-dark(#2B2D31, #D4D4D4);
-        line-height: 21px;
-        margin: 0 0 1.5rem 0;
-      }
-
-      .icon {
-        margin-bottom: 1rem;
-        line-height: 0;
-      }
-
-      .button-container {
-        display: flex;
-        justify-content: flex-end;
-        gap: 10px;
-        margin-top: 2rem;
-      }
-
-      button {
-        background-color: light-dark(#fff, #323232);
-        color: light-dark(#2B2D31, #FCFCFC);
-        border: 1px solid light-dark(#E2E3E4, #3E3E3E);
-        border-radius: 12px;
-        padding: 8px 12px;
-        font-size: 14px;
-        line-height: 21px;
-        cursor: pointer;
-        transition: background-color 0.2s;
-        font-weight: 400;
-        font-family: 'Inter', Helvetica, Arial, sans-serif;
-        width: 100%;
-      }
-
-      button:hover {
-        background-color: light-dark(#EAEAEB, #424242);
-      }
-
-      .hidden {
-        display: none;
-      }
-
-      /* Loading Spinner Animation */
-      .spinner {
-        margin: 0 auto 1.5rem auto;
-        width: 40px;
-        height: 40px;
-        border: 4px solid light-dark(#f0f0f0, #262626);
-        border-top: 4px solid light-dark(#076eff, #87a9ff); /* Blue color */
-        border-radius: 50%;
-        animation: spin 1s linear infinite;
-      }
-
-      .logo {
-        border-radius: 10px;
-        display: block;
-        margin: 0 auto 2rem auto;
-      }
-
-      .logo.hidden {
-        display: none;
-      }
-
-      @keyframes spin {
-        0% {
-          transform: rotate(0deg);
-        }
-        100% {
-          transform: rotate(360deg);
-        }
-      }
-    </style>
-  </head>
-  <body>
-    <div class="container">
-      <img
-        class="logo"
-        src="https://www.gstatic.com/images/branding/productlogos/ai_studio/v1/web-512dp/logo_ai_studio_color_1x_web_512dp.png"
-        alt="AI Studio Logo"
-        width="256"
-        height="256"
-      />
-      <div class="spinner"></div>
-      <div id="error-ui" class="hidden">
-        <div class="icon">
-          <svg
-            version="1.1"
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            width="48px"
-            height="48px"
-            fill="#D73A49"
-          >
-            <path
-              d="M12,2C6.486,2,2,6.486,2,12s4.486,10,10,10s10-4.486,10-10S17.514,2,12,2z M13,17h-2v-2h2V17z M13,13h-2V7h2V13z"
-            />
-          </svg>
+  <!-- SIDEBAR -->
+  <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-64 bg-[#1e293b] text-slate-200 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 no-print">
+    <div class="h-16 px-5 flex items-center justify-between border-b border-slate-700/70 shrink-0">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-chart-column text-white text-sm"></i>
         </div>
-        <div id="stepOne" class="text-container">
-          <h1>Action required to load your app</h1>
-          <p>
-            It looks like your browser is blocking a required security cookie, which is common on
-            older versions of iOS and Safari.
-          </p>
-          <div class="button-container">
-            <button id="authInSeparateWindowButton" onclick="redirectToReturnUrl(true)">Authenticate in new window</button>
-          </div>
+        <div class="min-w-0">
+          <div class="text-sm font-bold text-white tracking-tight truncate">RAB DDKS</div>
+          <div id="sidebarSchool" class="text-[11px] text-slate-400 truncate">Dashboard Anggaran</div>
         </div>
-        <div id="stepTwo" class="text-container hidden">
-          <h1>Action required to load your app</h1>
-          <p>
-            It looks like your browser is blocking a required security cookie, which is common on
-            older versions of iOS and Safari.
-          </p>
-          <div class="button-container">
-            <button id="interactButton" onclick="redirectToReturnUrl(false)">Close and continue</button>
-          </div>
+      </div>
+      <button onclick="toggleSidebar(false)" class="lg:hidden text-slate-400 hover:text-white p-1">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+      <div>
+        <button data-nav="dashboard" onclick="navigate('dashboard')" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap">
+          <i class="fa-solid fa-gauge-high w-4 text-center"></i>
+          <span>Dashboard</span>
+        </button>
+      </div>
+
+      <div>
+        <div class="px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Bidang Kegiatan</div>
+        <div id="navBidangList" class="space-y-1"></div>
+      </div>
+
+      <div>
+        <div class="px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Manajemen</div>
+        <div class="space-y-1">
+          <button data-nav="pendapatan" onclick="navigate('pendapatan')" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap">
+            <i class="fa-solid fa-wallet w-4 text-center"></i>
+            <span>Pendapatan &amp; Saldo</span>
+          </button>
+          <button data-nav="rekapitulasi" onclick="navigate('rekapitulasi')" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap">
+            <i class="fa-solid fa-table-list w-4 text-center"></i>
+            <span>Rekapitulasi RAB</span>
+          </button>
+          <button data-nav="pengaturan" onclick="navigate('pengaturan')" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap">
+            <i class="fa-solid fa-gear w-4 text-center"></i>
+            <span>Pengaturan</span>
+          </button>
         </div>
-        <div id="stepThree" class="text-container hidden">
-          <h1>Almost there!</h1>
-          <p>
-            Grant permission for the required security cookie below.
-          </p>
-          <div class="button-container">
-            <button id="grantPermissionButton" onclick="grantStorageAccess()">Grant permission</button>
-          </div>
+      </div>
+    </nav>
+
+    <div class="p-4 border-t border-slate-700/70 text-[11px] text-slate-400">
+      <div class="flex items-center justify-between">
+        <span>Status Data</span>
+        <span id="dataModeLabel" class="font-semibold text-slate-200">Menunggu URL</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN WRAPPER -->
+  <div id="mainWrap" class="lg:ml-64 min-h-screen flex flex-col">
+    <!-- TOP HEADER -->
+    <header class="sticky top-0 z-20 h-16 bg-white border-b border-slate-200 px-4 lg:px-6 flex items-center justify-between gap-4 no-print">
+      <div class="flex items-center gap-3 min-w-0">
+        <button onclick="toggleSidebar(true)" class="lg:hidden p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50">
+          <i class="fa-solid fa-bars"></i>
+        </button>
+        <h1 id="topTitle" class="text-base lg:text-lg font-bold text-slate-900 truncate">Aplikasi RAB DDKS</h1>
+      </div>
+
+      <div class="flex items-center gap-2 lg:gap-3 shrink-0">
+        <select id="globalPeriode" onchange="onGlobalPeriodeChange()" class="h-9 px-3 rounded-lg border border-slate-200 bg-slate-50 text-xs lg:text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <option value="2026|1">2026 / Semester 1</option>
+          <option value="2026|2">2026 / Semester 2</option>
+          <option value="2026|ALL">2026 / Semua Semester</option>
+          <option value="2025|1">2025 / Semester 1</option>
+          <option value="2025|2">2025 / Semester 2</option>
+          <option value="ALL|ALL">Semua Tahun &amp; Semester</option>
+        </select>
+
+        <button id="refreshBtn" onclick="loadAllData(true)" title="Muat Ulang Data" class="h-9 w-9 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 flex items-center justify-center">
+          <i class="fa-solid fa-rotate text-xs"></i>
+        </button>
+
+        <button id="lockBtn" onclick="openAdminLockModal()" class="h-9 px-3.5 rounded-lg border text-xs font-semibold flex items-center gap-2 transition-colors whitespace-nowrap shrink-0">
+          <i id="lockIcon" class="fa-solid fa-lock"></i>
+          <span id="lockText">TERKUNCI</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- BANNER IF URL NOT CONFIGURED -->
+    <div id="configBanner" class="hidden bg-amber-50 border-b border-amber-200 px-4 lg:px-6 py-2.5 text-xs text-amber-900 flex flex-wrap items-center justify-between gap-2 no-print">
+      <span><strong>Mode Pratinjau:</strong> Konstanta <code>GAS_WEB_APP_URL</code> belum diisi. Edit baris teratas script pada <code>index.html</code> dengan URL Web App Google Apps Script Anda untuk terhubung ke Google Sheets.</span>
+      <button onclick="openConfigHint()" class="underline font-semibold whitespace-nowrap">Lihat Panduan</button>
+    </div>
+
+    <!-- READ-ONLY BANNER -->
+    <div id="lockedBanner" class="hidden bg-slate-100 border-b border-slate-200 px-4 lg:px-6 py-2 text-xs text-slate-600 flex items-center justify-between gap-2 no-print">
+      <span><i class="fa-solid fa-shield-halved mr-1.5 text-slate-500"></i>Mode Baca Saja (<strong>TERKUNCI</strong>). Seluruh tombol ubah, tambah, hapus, dan unggah dokumen dinonaktifkan oleh admin.</span>
+    </div>
+
+    <!-- PRINT HEADER -->
+    <div class="print-only p-4 border-b border-slate-300 mb-4">
+      <div class="text-lg font-bold" id="printSchoolName">Aplikasi RAB DDKS</div>
+      <div class="text-xs text-slate-600" id="printSubtitle">Laporan Rencana Anggaran Biaya &amp; Realisasi</div>
+    </div>
+
+    <!-- CONTENT VIEWPORT -->
+    <main id="content" class="flex-1 p-4 lg:p-6 max-w-[1440px] w-full mx-auto"></main>
+
+    <!-- PRINT FOOTER SIGNATURES -->
+    <div class="print-only p-6 mt-6">
+      <div class="grid grid-cols-2 gap-12 text-xs">
+        <div>
+          <div>Mengetahui,</div>
+          <div class="font-semibold">Kepala Sekolah</div>
+          <div class="h-14"></div>
+          <div class="font-bold underline" id="printKepsek">Kepala Sekolah</div>
+        </div>
+        <div class="text-right">
+          <div>Disusun Oleh,</div>
+          <div class="font-semibold">Bendahara DDKS</div>
+          <div class="h-14"></div>
+          <div class="font-bold underline" id="printBendahara">Bendahara</div>
         </div>
       </div>
     </div>
-    <script>
-      const AUTH_FLOW_TEST_COOKIE_NAME = '__SECURE-aistudio_auth_flow_may_set_cookies';
-      const COOKIE_VALUE = 'true';
+  </div>
 
-      function getCookie(name) {
-        const cookies = document.cookie.split(';');
-        for (let i = 0; i < cookies.length; i++) {
-          let cookie = cookies[i].trim();
-          if (cookie.startsWith(name + '=')) {
-            return cookie.substring(name.length + 1);
+  <!-- ========================================================================
+       APPLICATION SCRIPT
+  ========================================================================= -->
+  <script>
+    // ========================================================================
+    // WAJIB DIISI DENGAN URL DEPLOYMENT GOOGLE APPS SCRIPT (/exec)
+    // ========================================================================
+    const GAS_WEB_APP_URL = "TEMPEL_URL_WEB_APP_DISINI";
+
+    const BIDANG_META = [
+      { key: "Kurikulum", color: "#3B82F6", icon: "fa-book-open" },
+      { key: "Kesiswaan", color: "#10B981", icon: "fa-users" },
+      { key: "Sarpras", color: "#F59E0B", icon: "fa-building" },
+      { key: "Humas", color: "#8B5CF6", icon: "fa-bullhorn" },
+      { key: "Lainnya", color: "#64748B", icon: "fa-folder-open" },
+    ];
+
+    const BULAN_LIST = [
+      "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+      "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+    ];
+
+    const STATE = {
+      route: "dashboard",
+      tahun: "2026",
+      semester: "1",
+      access: { username: "admin", statusAksesEdit: "TERKUNCI", keterangan: "" },
+      pendapatan: [],
+      kegiatan: [],
+      rincian: [],
+      pengaturan: [],
+      expandedIds: new Set(),
+      loading: false,
+      isLiveGas: false,
+      filters: {
+        dashSearch: "",
+        dashBidang: "ALL",
+        dashStatus: "ALL",
+        bidangSearch: "",
+        bidangBulan: "ALL",
+        bidangTahun: "ALL",
+        bidangStatus: "ALL",
+      },
+    };
+
+    const DEMO_DATA = {
+      access: { username: "admin", statusAksesEdit: "TERBUKA", keterangan: "Mode pratinjau lokal" },
+      pengaturan: [
+        { Kategori: "Identitas", Key_Name: "Nama_Sekolah", Value: "Sekolah Indonesia", Keterangan: "Nama resmi sekolah" },
+        { Kategori: "Identitas", Key_Name: "Kepala_Sekolah", Value: "Drs. H. Ahmad Suryadi", Keterangan: "Nama kepala sekolah" },
+        { Kategori: "Identitas", Key_Name: "Bendahara", Value: "Budi Siswanto, S.Pd", Keterangan: "Nama bendahara DDKS" },
+        { Kategori: "Drive", Key_Name: "ID_Folder_Drive", Value: "1bGCFivjuPBUOO1JS3ofjjqTnxfytBMxH", Keterangan: "Folder penyimpanan Proposal & LPJ" },
+      ],
+      pendapatan: [
+        { ID_Dana: "DANA-001", Tahun: "2026", Semester: "1", Jenis_Dana: "Saldo Tahun Lalu", Sumber_Dana: "Sisa Kas DDKS 2025", Nominal: 24500, Tanggal_Input: "2026-01-05", Keterangan: "Saldo bawaan akhir tahun 2025" },
+        { ID_Dana: "DANA-002", Tahun: "2026", Semester: "1", Jenis_Dana: "Pendapatan Semester", Sumber_Dana: "Dana DDKS Tahap I", Nominal: 185000, Tanggal_Input: "2026-01-12", Keterangan: "Penyaluran Semester 1" },
+      ],
+      kegiatan: [
+        { ID_Kegiatan: "KEG-001", Bidang: "Kurikulum", Nama_Kegiatan: "PELAKSANAAN UJIAN AKHIR SEMESTER (UAS)", Bulan: "Mei", Tahun: "2026", Semester: "1", Keterangan: "Evaluasi belajar semester genap", Total_RAB: 12500, Total_Realisasi: 12500, Saldo: 0, Status_Kegiatan: "Terlaksana", Link_Proposal: "", Status_Proposal: "Disetujui", Link_Laporan: "", Status_Laporan: "Terkirim" },
+        { ID_Kegiatan: "KEG-002", Bidang: "Kesiswaan", Nama_Kegiatan: "KEGIATAN LATIHAN DASAR KEPEMIMPINAN SISWA (LDKS)", Bulan: "Maret", Tahun: "2026", Semester: "1", Keterangan: "Pembinaan pengurus OSIS", Total_RAB: 15000, Total_Realisasi: 9800, Saldo: 5200, Status_Kegiatan: "Proses", Link_Proposal: "", Status_Proposal: "Disetujui", Link_Laporan: "", Status_Laporan: "Belum Ada" },
+        { ID_Kegiatan: "KEG-003", Bidang: "Sarpras", Nama_Kegiatan: "REHABILITASI DAN PENGECATAN RUANG KELAS VII", Bulan: "April", Tahun: "2026", Semester: "1", Keterangan: "Perbaikan dinding dan cat", Total_RAB: 22000, Total_Realisasi: 18500, Saldo: 3500, Status_Kegiatan: "Proses", Link_Proposal: "", Status_Proposal: "Disetujui", Link_Laporan: "", Status_Laporan: "Belum Ada" },
+        { ID_Kegiatan: "KEG-004", Bidang: "Humas", Nama_Kegiatan: "SOSIALISASI DAN RAPAT BULANAN KOMITE SEKOLAH", Bulan: "Februari", Tahun: "2026", Semester: "1", Keterangan: "Koordinasi program orang tua", Total_RAB: 4500, Total_Realisasi: 2100, Saldo: 2400, Status_Kegiatan: "Proses", Link_Proposal: "", Status_Proposal: "Disetujui", Link_Laporan: "", Status_Laporan: "Belum Ada" },
+        { ID_Kegiatan: "KEG-005", Bidang: "Lainnya", Nama_Kegiatan: "PENGADAAN OPERASIONAL ADMINISTRASI & KEAMANAN", Bulan: "Januari", Tahun: "2026", Semester: "1", Keterangan: "Kebutuhan operasional umum", Total_RAB: 8000, Total_Realisasi: 3500, Saldo: 4500, Status_Kegiatan: "Proses", Link_Proposal: "", Status_Proposal: "Menunggu ACC", Link_Laporan: "", Status_Laporan: "Belum Ada" },
+      ],
+      rincian: [
+        { ID_Rincian: "RIN-1", ID_Kegiatan: "KEG-001", Uraian_Kebutuhan: "Penggandaan Soal & Lembar Jawaban", Volume: 450, Satuan: "Paket", Harga_Satuan: 15, Jumlah_RAB: 6750, Nominal_Realisasi: 6750, Link_Bukti_Nota: "" },
+        { ID_Rincian: "RIN-2", ID_Kegiatan: "KEG-001", Uraian_Kebutuhan: "Honor Pengawas Ujian", Volume: 20, Satuan: "Orang/Hari", Harga_Satuan: 150, Jumlah_RAB: 3000, Nominal_Realisasi: 3000, Link_Bukti_Nota: "" },
+        { ID_Rincian: "RIN-3", ID_Kegiatan: "KEG-001", Uraian_Kebutuhan: "Konsumsi Panitia & Pengawas", Volume: 150, Satuan: "Kotak", Harga_Satuan: 10, Jumlah_RAB: 1500, Nominal_Realisasi: 1500, Link_Bukti_Nota: "" },
+        { ID_Rincian: "RIN-4", ID_Kegiatan: "KEG-001", Uraian_Kebutuhan: "ATK & Perlengkapan Ujian", Volume: 1, Satuan: "Paket", Harga_Satuan: 1250, Jumlah_RAB: 1250, Nominal_Realisasi: 1250, Link_Bukti_Nota: "" },
+      ],
+    };
+
+    // ========================================================================
+    // HELPERS
+    // ========================================================================
+    function esc(str) {
+      return String(str == null ? "" : str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function formatRM(n) {
+      const val = Number(n || 0);
+      return "RM " + val.toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function isEditable() {
+      return STATE.access.statusAksesEdit === "TERBUKA";
+    }
+
+    function isGasConfigured() {
+      return (
+        typeof GAS_WEB_APP_URL === "string" &&
+        GAS_WEB_APP_URL.trim().startsWith("https://") &&
+        !GAS_WEB_APP_URL.includes("TEMPEL_URL_WEB_APP_DISINI")
+      );
+    }
+
+    function getSetting(key, fallback) {
+      const found = STATE.pengaturan.find((p) => p.Key_Name === key);
+      return found && found.Value ? found.Value : fallback;
+    }
+
+    function getBidangMeta(bidang) {
+      return BIDANG_META.find((b) => b.key === bidang) || BIDANG_META[4];
+    }
+
+    function getSemesterFromBulan(bulan) {
+      return ["Januari", "Februari", "Maret", "April", "Mei", "Juni"].includes(bulan) ? "1" : "2";
+    }
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve({
+          fileName: file.name,
+          mimeType: file.type || "application/pdf",
+          base64: String(reader.result || ""),
+        });
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function apiPost(payload) {
+      if (!isGasConfigured()) {
+        throw new Error("GAS_WEB_APP_URL belum dikonfigurasi.");
+      }
+      const res = await fetch(GAS_WEB_APP_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json();
+      if (!json.ok) {
+        if (json.code === "LOCKED" && json.access) {
+          STATE.access = json.access;
+          updateHeaderUI();
+          render();
+        }
+        throw new Error(json.error || "Permintaan gagal.");
+      }
+      return json;
+    }
+
+    async function loadAllData(showToast) {
+      STATE.loading = true;
+      updateHeaderUI();
+
+      if (!isGasConfigured()) {
+        STATE.isLiveGas = false;
+        STATE.access = { ...DEMO_DATA.access };
+        STATE.pendapatan = JSON.parse(JSON.stringify(DEMO_DATA.pendapatan));
+        STATE.kegiatan = JSON.parse(JSON.stringify(DEMO_DATA.kegiatan));
+        STATE.rincian = JSON.parse(JSON.stringify(DEMO_DATA.rincian));
+        STATE.pengaturan = JSON.parse(JSON.stringify(DEMO_DATA.pengaturan));
+        document.getElementById("configBanner").classList.remove("hidden");
+        document.getElementById("dataModeLabel").textContent = "Demo Lokal";
+        STATE.loading = false;
+        updateHeaderUI();
+        render();
+        return;
+      }
+
+      document.getElementById("configBanner").classList.add("hidden");
+      try {
+        const url = GAS_WEB_APP_URL + (GAS_WEB_APP_URL.includes("?") ? "&" : "?") + "action=loadAll&_t=" + Date.now();
+        const res = await fetch(url, { method: "GET" });
+        const json = await res.json();
+        if (!json.ok) throw new Error(json.error || "Gagal memuat data.");
+
+        STATE.isLiveGas = true;
+        STATE.access = json.access || { username: "admin", statusAksesEdit: "TERKUNCI", keterangan: "" };
+        STATE.pendapatan = json.pendapatan || [];
+        STATE.kegiatan = json.kegiatan || [];
+        STATE.rincian = json.rincian || [];
+        STATE.pengaturan = json.pengaturan || [];
+        document.getElementById("dataModeLabel").textContent = "Google Sheets";
+
+        if (showToast) {
+          Swal.fire({ toast: true, position: "top-end", icon: "success", title: "Data diperbarui", showConfirmButton: false, timer: 1800 });
+        }
+      } catch (err) {
+        Swal.fire("Gagal Memuat Data", err.message, "error");
+        document.getElementById("dataModeLabel").textContent = "Gagal Terhubung";
+      } finally {
+        STATE.loading = false;
+        updateHeaderUI();
+        render();
+      }
+    }
+
+    function getFilteredByPeriod() {
+      const matchPeriod = (item) => {
+        if (STATE.tahun !== "ALL" && String(item.Tahun) !== String(STATE.tahun)) return false;
+        if (STATE.semester !== "ALL" && String(item.Semester) !== String(STATE.semester)) return false;
+        return true;
+      };
+      const pendapatan = STATE.pendapatan.filter(matchPeriod);
+      const kegiatan = STATE.kegiatan.filter(matchPeriod).map((k) => {
+        const items = STATE.rincian.filter((r) => r.ID_Kegiatan === k.ID_Kegiatan);
+        const totalRab = items.length ? items.reduce((s, r) => s + Number(r.Jumlah_RAB || 0), 0) : Number(k.Total_RAB || 0);
+        const totalReal = items.length ? items.reduce((s, r) => s + Number(r.Nominal_Realisasi || 0), 0) : Number(k.Total_Realisasi || 0);
+        const saldo = totalRab - totalReal;
+        let status = k.Status_Kegiatan || "Belum Terlaksana";
+        if (totalReal <= 0) status = "Belum Terlaksana";
+        else if (totalRab > 0 && totalReal >= totalRab) status = "Terlaksana";
+        else status = "Proses";
+        return { ...k, Total_RAB: totalRab, Total_Realisasi: totalReal, Saldo: saldo, Status_Kegiatan: status };
+      });
+      return { pendapatan, kegiatan };
+    }
+
+    function computeKpi(pendapatan, kegiatan) {
+      const saldoLalu = pendapatan
+        .filter((p) => String(p.Jenis_Dana || "").toLowerCase().includes("saldo"))
+        .reduce((s, p) => s + Number(p.Nominal || 0), 0);
+      const pendapatanSem = pendapatan
+        .filter((p) => !String(p.Jenis_Dana || "").toLowerCase().includes("saldo"))
+        .reduce((s, p) => s + Number(p.Nominal || 0), 0);
+      const totalRab = kegiatan.reduce((s, k) => s + Number(k.Total_RAB || 0), 0);
+      const totalRealisasi = kegiatan.reduce((s, k) => s + Number(k.Total_Realisasi || 0), 0);
+      const anggaranTersedia = saldoLalu + pendapatanSem - totalRealisasi;
+      return { saldoLalu, pendapatanSem, totalRab, totalRealisasi, anggaranTersedia };
+    }
+
+    // ========================================================================
+    // UI SHELL & NAVIGATION
+    // ========================================================================
+    function renderSidebarBidang() {
+      const el = document.getElementById("navBidangList");
+      el.innerHTML = BIDANG_META.map((b) => `
+        <button data-nav="bidang:${esc(b.key)}" onclick="navigate('bidang:${esc(b.key)}')" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap">
+          <span class="flex items-center gap-3">
+            <i class="fa-solid ${b.icon} w-4 text-center"></i>
+            <span>${esc(b.key)}</span>
+          </span>
+          <span class="w-3 h-3 rounded shrink-0" style="background:${b.color}"></span>
+        </button>
+      `).join("");
+    }
+
+    function toggleSidebar(open) {
+      const sb = document.getElementById("sidebar");
+      const bd = document.getElementById("sidebarBackdrop");
+      if (open) {
+        sb.classList.remove("-translate-x-full");
+        bd.classList.remove("hidden");
+      } else {
+        sb.classList.add("-translate-x-full");
+        bd.classList.add("hidden");
+      }
+    }
+
+    function navigate(route) {
+      STATE.route = route;
+      STATE.filters.bidangSearch = "";
+      STATE.filters.bidangBulan = "ALL";
+      STATE.filters.bidangTahun = "ALL";
+      STATE.filters.bidangStatus = "ALL";
+      toggleSidebar(false);
+      updateHeaderUI();
+      render();
+    }
+
+    function onGlobalPeriodeChange() {
+      const val = document.getElementById("globalPeriode").value;
+      const [t, s] = val.split("|");
+      STATE.tahun = t;
+      STATE.semester = s;
+      render();
+    }
+
+    function updateHeaderUI() {
+      document.querySelectorAll(".nav-item").forEach((btn) => {
+        const active = btn.getAttribute("data-nav") === STATE.route;
+        btn.className = active
+          ? "nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-semibold bg-blue-600 text-white transition-colors whitespace-nowrap"
+          : "nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-700/60 hover:text-white transition-colors whitespace-nowrap";
+      });
+
+      const titleEl = document.getElementById("topTitle");
+      if (STATE.route === "dashboard") titleEl.textContent = "Dashboard Ringkasan RAB & Realisasi";
+      else if (STATE.route.startsWith("bidang:")) titleEl.textContent = "Bidang " + STATE.route.split(":")[1];
+      else if (STATE.route === "pendapatan") titleEl.textContent = "Pendapatan & Saldo Anggaran";
+      else if (STATE.route === "rekapitulasi") titleEl.textContent = "Rekapitulasi RAB";
+      else if (STATE.route === "pengaturan") titleEl.textContent = "Pengaturan Aplikasi";
+
+      const open = isEditable();
+      const lockBtn = document.getElementById("lockBtn");
+      const lockIcon = document.getElementById("lockIcon");
+      const lockText = document.getElementById("lockText");
+      lockIcon.className = open ? "fa-solid fa-lock-open" : "fa-solid fa-lock";
+      lockText.textContent = open ? "TERBUKA" : "TERKUNCI";
+      lockBtn.className = open
+        ? "h-9 px-3.5 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold flex items-center gap-2 transition-colors whitespace-nowrap shrink-0"
+        : "h-9 px-3.5 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-semibold flex items-center gap-2 transition-colors whitespace-nowrap shrink-0";
+
+      document.getElementById("lockedBanner").classList.toggle("hidden", open);
+      document.getElementById("sidebarSchool").textContent = getSetting("Nama_Sekolah", "Dashboard Anggaran");
+      document.getElementById("printSchoolName").textContent = getSetting("Nama_Sekolah", "Aplikasi RAB DDKS");
+      document.getElementById("printKepsek").textContent = getSetting("Kepala_Sekolah", "Kepala Sekolah");
+      document.getElementById("printBendahara").textContent = getSetting("Bendahara", "Bendahara");
+      document.getElementById("printSubtitle").textContent = `Tahun Anggaran ${STATE.tahun === "ALL" ? "Semua" : STATE.tahun} · Semester ${STATE.semester === "ALL" ? "Semua" : STATE.semester}`;
+    }
+
+    function openConfigHint() {
+      Swal.fire({
+        title: "Hubungkan ke Google Apps Script",
+        html: `<div class="text-left text-sm space-y-2">
+          <p>1. Buka file <b>index.html</b> ini di editor atau repository GitHub Pages.</p>
+          <p>2. Cari baris <code>const GAS_WEB_APP_URL = "TEMPEL_URL_WEB_APP_DISINI";</code></p>
+          <p>3. Ganti nilainya dengan URL Web App hasil Deploy <b>Code.gs</b> (berakhiran <code>/exec</code>).</p>
+        </div>`,
+        icon: "info",
+        confirmButtonColor: "#2563eb",
+      });
+    }
+
+    // ========================================================================
+    // ADMIN LOCK MODAL
+    // ========================================================================
+    async function openAdminLockModal() {
+      const targetStatus = isEditable() ? "TERKUNCI" : "TERBUKA";
+      const { value: form } = await Swal.fire({
+        title: isEditable() ? "Kunci Akses Edit (Read-Only)" : "Buka Akses Edit",
+        html: `
+          <div class="text-left text-xs text-slate-600 mb-3">
+            Masukkan kredensial admin dari sheet <b>user</b> untuk mengubah status akses menjadi <b>${targetStatus}</b>.
+          </div>
+          <input id="swalUser" class="swal2-input !w-full !m-0 !mb-3 !text-sm" placeholder="Username" value="admin" />
+          <input id="swalPass" type="password" class="swal2-input !w-full !m-0 !text-sm" placeholder="Password" />
+        `,
+        focusConfirm: false,
+        showCancelButton: true,
+        confirmButtonText: isEditable() ? "Kunci Sekarang" : "Buka Kunci",
+        cancelButtonText: "Batal",
+        confirmButtonColor: isEditable() ? "#e11d48" : "#059669",
+        preConfirm: () => {
+          const username = document.getElementById("swalUser").value.trim();
+          const password = document.getElementById("swalPass").value;
+          if (!username || !password) {
+            Swal.showValidationMessage("Username dan Password wajib diisi.");
+            return false;
           }
-        }
-        return null;
-      }
+          return { username, password };
+        },
+      });
 
-      function setAuthFlowTestCookie() {
-        // Set the cookie's TTL to 1 minute. This is a short lived cookie because it is only used
-        // when the user does not have an auth token or their auth token needs to be reset.
-        // Making this cookie too long-lived allows the user to get into a state where they can't
-        // mint a new auth token.
-        document.cookie = `${AUTH_FLOW_TEST_COOKIE_NAME}=${COOKIE_VALUE}; Path=/; Secure; SameSite=None; Domain=${window.location.hostname}; Partitioned; Max-Age=60;`;
-      }
+      if (!form) return;
 
-      /**
-       * Returns true if the test cookie is set, false otherwise.
-       */
-      function authFlowTestCookieIsSet() {
-        return getCookie(AUTH_FLOW_TEST_COOKIE_NAME) === COOKIE_VALUE;
-      }
-
-      /**
-       * Returns the return_url query param as a URL if it has the same scheme and origin as this
-       * page, or null otherwise. The auth script only sends users here with a return url on the
-       * applet's own origin, so any other url (another site, or a scheme such as javascript:,
-       * data: or blob:) is rejected.
-       */
-      function getSameOriginReturnUrl() {
-        const returnUrlStr = new URLSearchParams(window.location.search).get('return_url');
-        if (!returnUrlStr) {
-          return null;
-        }
-        let returnUrl;
-        try {
-          returnUrl = new URL(returnUrlStr);
-        } catch (err) {
-          return null;
-        }
-        if (
-          returnUrl.protocol !== window.location.protocol ||
-          returnUrl.origin !== window.location.origin
-        ) {
-          return null;
-        }
-        return returnUrl;
-      }
-
-      /**
-       * Redirects to the return url. If autoClose is true, then the return url will be opened in a
-       * new window, and it will be closed automatically when the page loads.
-       * Options:
-       *   storageAccessGranted: if true, appends __storage_access_granted=1 to
-       *   the return url so the Lua auth script can set the test cookie
-       *   server-side (needed for Safari/iOS where document.cookie is blocked).
-       */
-      async function redirectToReturnUrl(autoClose, storageAccessGranted = false) {
-        const returnUrl = getSameOriginReturnUrl();
-        if (!returnUrl) {
-          console.error('Return URL blocked: it must be on the same origin as this page');
-          return;
-        }
-
-        if (storageAccessGranted) {
-          returnUrl.searchParams.set('__storage_access_granted', '1');
-        }
-
-        if (autoClose) {
-          returnUrl.searchParams.set('__auto_close', '1');
-          const url = new URL(window.location.href);
-          url.searchParams.set('return_url', returnUrl.toString());
-          // Land on the cookie check page first, so the user can interact with it before proceeding
-          // to the return url where cookies can be set.
-          window.open(url.toString(), '_blank');
-          const hasAccess = await document.hasStorageAccess();
-          document.querySelector('#stepOne').classList.add('hidden');
-          if (!hasAccess) {
-            document.querySelector('#stepThree').classList.remove('hidden');
-          } else {
-            window.location.reload();
-          }
+      if (!isGasConfigured()) {
+        if (form.username === "admin" && form.password === "admin123") {
+          STATE.access.statusAksesEdit = targetStatus;
+          updateHeaderUI();
+          render();
+          Swal.fire("Berhasil (Demo)", `Status akses diubah menjadi ${targetStatus}.`, "success");
         } else {
-          window.location.href = returnUrl.toString();
+          Swal.fire("Ditolak", "Mode demo: gunakan username 'admin' dan password 'admin123'.", "error");
         }
+        return;
       }
 
-      /**
-       * Grants the browser permission to set cookies. If successful, then it redirects to the
-       * return url.
-       */
-      async function grantStorageAccess() {
-        try {
-          await document.requestStorageAccess();
-          // Recent Safari/iOS versions block document.cookie entirely in
-          // cross-site iframes, even after requestStorageAccess(). Only
-          // server-side Set-Cookie headers work. Signal to the Lua auth script
-          // via query param so it can set the test cookie server-side.
-          redirectToReturnUrl(false, /* storageAccessGranted= */ true);
-        } catch (err) {
-          console.log('error after button click: ', err);
-        }
+      try {
+        Swal.fire({ title: "Memverifikasi...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        const res = await apiPost({
+          action: "toggleLock",
+          username: form.username,
+          password: form.password,
+          statusAksesEdit: targetStatus,
+        });
+        STATE.access = res.access;
+        updateHeaderUI();
+        render();
+        Swal.fire("Berhasil", res.message, "success");
+      } catch (err) {
+        Swal.fire("Gagal", err.message, "error");
       }
+    }
 
-      /**
-       * Verifies that the browser can set cookies. If it can, then it redirects to the return url.
-       * If it can't, then it shows the error UI.
-       */
-      function verifyCanSetCookies() {
-        setAuthFlowTestCookie();
-        if (authFlowTestCookieIsSet()) {
-          // Check if we are on the auto-close flow, and if so show the interact button.
-          const returnUrl = getSameOriginReturnUrl();
-          const autoClose = returnUrl !== null && returnUrl.searchParams.has('__auto_close');
-          if (autoClose) {
-            document.querySelector('#stepOne').classList.add('hidden');
-            document.querySelector('#stepTwo').classList.remove('hidden');
-          } else {
-            redirectToReturnUrl(false);
-            return;
+    // ========================================================================
+    // RENDER DISPATCHER
+    // ========================================================================
+    function render() {
+      const container = document.getElementById("content");
+      if (STATE.route === "dashboard") renderDashboard(container);
+      else if (STATE.route.startsWith("bidang:")) renderBidang(container, STATE.route.split(":")[1]);
+      else if (STATE.route === "pendapatan") renderPendapatan(container);
+      else if (STATE.route === "rekapitulasi") renderRekapitulasi(container);
+      else if (STATE.route === "pengaturan") renderPengaturan(container);
+    }
+
+    function toggleExpand(id) {
+      if (STATE.expandedIds.has(id)) STATE.expandedIds.delete(id);
+      else STATE.expandedIds.add(id);
+      render();
+    }
+
+    function statusClass(status) {
+      if (status === "Terlaksana" || status === "Disetujui") return "text-emerald-700 bg-emerald-50 border-emerald-200";
+      if (status === "Proses" || status === "Terkirim" || status === "Menunggu ACC") return "text-amber-700 bg-amber-50 border-amber-200";
+      if (status === "Revisi") return "text-rose-700 bg-rose-50 border-rose-200";
+      return "text-slate-600 bg-slate-100 border-slate-200";
+    }
+
+    // ========================================================================
+    // 1. DASHBOARD (MURNI READ-ONLY — TANPA KOLOM AKSI)
+    // ========================================================================
+    function renderDashboard(el) {
+      const { pendapatan, kegiatan } = getFilteredByPeriod();
+      const kpi = computeKpi(pendapatan, kegiatan);
+      const totalDana = Math.max(kpi.saldoLalu + kpi.pendapatanSem, 1);
+
+      const kpiCards = [
+        { label: "Saldo Tahun Lalu", val: kpi.saldoLalu, pct: Math.min(100, (kpi.saldoLalu / totalDana) * 100), color: "#3B82F6" },
+        { label: "Pendapatan Semester Ini", val: kpi.pendapatanSem, pct: Math.min(100, (kpi.pendapatanSem / totalDana) * 100), color: "#10B981" },
+        { label: "Total Rencana RAB", val: kpi.totalRab, pct: Math.min(100, (kpi.totalRab / totalDana) * 100), color: "#6366F1" },
+        { label: "Total Realisasi", val: kpi.totalRealisasi, pct: Math.min(100, kpi.totalRab > 0 ? (kpi.totalRealisasi / kpi.totalRab) * 100 : 0), color: "#F59E0B" },
+        { label: "Anggaran Tersedia", val: kpi.anggaranTersedia, pct: Math.max(0, Math.min(100, (kpi.anggaranTersedia / totalDana) * 100)), color: "#16A34A" },
+      ];
+
+      const bidangCards = BIDANG_META.map((b) => {
+        const items = kegiatan.filter((k) => k.Bidang === b.key);
+        const rab = items.reduce((s, k) => s + Number(k.Total_RAB || 0), 0);
+        const real = items.reduce((s, k) => s + Number(k.Total_Realisasi || 0), 0);
+        const saldo = rab - real;
+        const pct = rab > 0 ? Math.min(100, Math.round((real / rab) * 100)) : 0;
+        return { ...b, count: items.length, rab, real, saldo, pct };
+      });
+
+      const q = STATE.filters.dashSearch.trim().toLowerCase();
+      const filteredKeg = kegiatan.filter((k) => {
+        if (STATE.filters.dashBidang !== "ALL" && k.Bidang !== STATE.filters.dashBidang) return false;
+        if (STATE.filters.dashStatus !== "ALL" && k.Status_Kegiatan !== STATE.filters.dashStatus) return false;
+        if (q && !k.Nama_Kegiatan.toLowerCase().includes(q) && !k.Bidang.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      el.innerHTML = `
+        <div class="space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-bold text-slate-900">Ringkasan RAB &amp; Realisasi</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Tahun Anggaran ${STATE.tahun === "ALL" ? "Semua" : esc(STATE.tahun)} · Semester ${STATE.semester === "ALL" ? "Semua" : esc(STATE.semester)} · Mode Baca Saja</p>
+            </div>
+            <div class="flex items-center gap-2 no-print">
+              <button onclick="exportDashboardExcel()" class="h-9 px-3.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center gap-2 whitespace-nowrap">
+                <i class="fa-solid fa-file-excel text-emerald-600"></i> Export Excel
+              </button>
+              <button onclick="window.print()" class="h-9 px-3.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center gap-2 whitespace-nowrap">
+                <i class="fa-solid fa-print text-slate-600"></i> Print / PDF
+              </button>
+            </div>
+          </div>
+
+          <!-- 5 KPI CARDS -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            ${kpiCards.map((c) => `
+              <div class="bg-white border border-slate-200 rounded-xl p-4">
+                <div class="text-xs font-medium text-slate-500">${esc(c.label)}</div>
+                <div class="mt-1.5 text-lg font-bold text-slate-900 font-mono tabular-nums tracking-tight">${formatRM(c.val)}</div>
+                <div class="mt-3 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                  <div class="h-full rounded-full" style="width:${c.pct.toFixed(1)}%;background:${c.color}"></div>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+
+          <!-- 5 BIDANG SUMMARY CARDS -->
+          <div>
+            <h3 class="text-sm font-bold text-slate-900 mb-3">Ringkasan Anggaran Per Bidang</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+              ${bidangCards.map((b) => `
+                <button onclick="navigate('bidang:${esc(b.key)}')" class="text-left bg-white border border-slate-200 hover:border-slate-300 rounded-xl p-4 transition-colors">
+                  <div class="flex items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <span class="w-7 h-7 rounded-lg flex items-center justify-center text-white shrink-0" style="background:${b.color}">
+                        <i class="fa-solid ${b.icon} text-xs"></i>
+                      </span>
+                      <span class="text-sm font-bold text-slate-900 truncate">${esc(b.key)}</span>
+                    </div>
+                    <span class="text-[11px] font-medium text-slate-500 whitespace-nowrap">${b.count} Keg</span>
+                  </div>
+                  <div class="space-y-1 text-xs">
+                    <div class="flex justify-between gap-2"><span class="text-slate-500">RAB</span><span class="font-mono font-semibold tabular-nums">${formatRM(b.rab)}</span></div>
+                    <div class="flex justify-between gap-2"><span class="text-slate-500">Realisasi</span><span class="font-mono font-semibold tabular-nums">${formatRM(b.real)}</span></div>
+                    <div class="flex justify-between gap-2"><span class="text-slate-500">Saldo</span><span class="font-mono font-bold tabular-nums text-slate-900">${formatRM(b.saldo)}</span></div>
+                  </div>
+                  <div class="mt-3 flex items-center gap-2">
+                    <div class="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                      <div class="h-full rounded-full" style="width:${b.pct}%;background:${b.color}"></div>
+                    </div>
+                    <span class="text-[11px] font-mono text-slate-500 tabular-nums">${b.pct}%</span>
+                  </div>
+                </button>
+              `).join("")}
+            </div>
+          </div>
+
+          <!-- READ-ONLY PROGRAM KERJA TABLE (TANPA KOLOM AKSI) -->
+          <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <div class="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+              <h3 class="text-sm font-bold text-slate-900">Daftar Program Kerja &amp; Realisasi Anggaran</h3>
+              <div class="flex flex-wrap items-center gap-2 no-print">
+                <input id="dashSearchInput" value="${esc(STATE.filters.dashSearch)}" oninput="STATE.filters.dashSearch=this.value;renderDashboard(document.getElementById('content'));document.getElementById('dashSearchInput').focus();" placeholder="Cari kegiatan..." class="h-9 px-3 rounded-lg border border-slate-200 text-xs w-48 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                <select onchange="STATE.filters.dashBidang=this.value;render()" class="h-9 px-3 rounded-lg border border-slate-200 text-xs bg-white">
+                  <option value="ALL">Semua Bidang</option>
+                  ${BIDANG_META.map((b) => `<option value="${esc(b.key)}" ${STATE.filters.dashBidang === b.key ? "selected" : ""}>${esc(b.key)}</option>`).join("")}
+                </select>
+                <select onchange="STATE.filters.dashStatus=this.value;render()" class="h-9 px-3 rounded-lg border border-slate-200 text-xs bg-white">
+                  <option value="ALL">Status: Semua</option>
+                  <option value="Terlaksana" ${STATE.filters.dashStatus === "Terlaksana" ? "selected" : ""}>Terlaksana</option>
+                  <option value="Proses" ${STATE.filters.dashStatus === "Proses" ? "selected" : ""}>Proses</option>
+                  <option value="Belum Terlaksana" ${STATE.filters.dashStatus === "Belum Terlaksana" ? "selected" : ""}>Belum Terlaksana</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs">
+                <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
+                  <tr>
+                    <th class="px-4 py-3 text-left font-semibold w-14">No</th>
+                    <th class="px-3 py-3 text-left font-semibold w-28">Bidang</th>
+                    <th class="px-3 py-3 text-left font-semibold">Nama Kegiatan</th>
+                    <th class="px-3 py-3 text-right font-semibold whitespace-nowrap">Total RAB</th>
+                    <th class="px-3 py-3 text-right font-semibold whitespace-nowrap">Realisasi</th>
+                    <th class="px-3 py-3 text-right font-semibold whitespace-nowrap">Saldo</th>
+                    <th class="px-4 py-3 text-center font-semibold w-32">Status</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${filteredKeg.length === 0 ? `
+                    <tr><td colspan="7" class="px-4 py-10 text-center text-slate-400">Tidak ada data kegiatan pada filter ini.</td></tr>
+                  ` : filteredKeg.map((k, idx) => {
+                    const bm = getBidangMeta(k.Bidang);
+                    const expanded = STATE.expandedIds.has(k.ID_Kegiatan);
+                    const rList = STATE.rincian.filter((r) => r.ID_Kegiatan === k.ID_Kegiatan);
+                    return `
+                      <tr onclick="toggleExpand('${esc(k.ID_Kegiatan)}')" class="hover:bg-slate-50 cursor-pointer transition-colors">
+                        <td class="px-4 py-3 font-mono text-slate-500 whitespace-nowrap">
+                          <i class="fa-solid fa-caret-${expanded ? "down" : "right"} mr-1.5 text-slate-400"></i>${idx + 1}
+                        </td>
+                        <td class="px-3 py-3 whitespace-nowrap font-semibold" style="color:${bm.color}">${esc(k.Bidang)}</td>
+                        <td class="px-3 py-3 font-semibold text-slate-900">${esc(k.Nama_Kegiatan)}</td>
+                        <td class="px-3 py-3 text-right font-mono tabular-nums whitespace-nowrap">${formatRM(k.Total_RAB)}</td>
+                        <td class="px-3 py-3 text-right font-mono tabular-nums whitespace-nowrap">${formatRM(k.Total_Realisasi)}</td>
+                        <td class="px-3 py-3 text-right font-mono font-semibold tabular-nums whitespace-nowrap">${formatRM(k.Saldo)}</td>
+                        <td class="px-4 py-3 text-center whitespace-nowrap">
+                          <span class="inline-block px-2 py-0.5 rounded border text-[11px] font-medium ${statusClass(k.Status_Kegiatan)}">${esc(k.Status_Kegiatan)}</span>
+                        </td>
+                      </tr>
+                      ${expanded ? `
+                        <tr class="bg-slate-50/70">
+                          <td colspan="7" class="px-6 py-3">
+                            <div class="border border-slate-200 rounded-lg bg-white overflow-hidden">
+                              <table class="w-full text-[11px]">
+                                <thead class="bg-slate-50 border-b border-slate-200 text-slate-500">
+                                  <tr>
+                                    <th class="px-3 py-2 text-left w-12">No</th>
+                                    <th class="px-3 py-2 text-left">Rincian Kebutuhan</th>
+                                    <th class="px-3 py-2 text-right w-20">Volume</th>
+                                    <th class="px-3 py-2 text-left w-24">Satuan</th>
+                                    <th class="px-3 py-2 text-right">Harga Satuan</th>
+                                    <th class="px-3 py-2 text-right">Jumlah</th>
+                                    <th class="px-3 py-2 text-right">Realisasi</th>
+                                  </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                                  ${rList.length === 0 ? `
+                                    <tr><td colspan="7" class="px-3 py-4 text-center text-slate-400">Belum ada rincian kebutuhan.</td></tr>
+                                  ` : rList.map((r, rIdx) => `
+                                    <tr>
+                                      <td class="px-3 py-2 font-mono text-slate-500">${idx + 1}.${rIdx + 1}</td>
+                                      <td class="px-3 py-2 text-slate-800">${esc(r.Uraian_Kebutuhan)}</td>
+                                      <td class="px-3 py-2 text-right font-mono tabular-nums">${Number(r.Volume)}</td>
+                                      <td class="px-3 py-2 text-slate-600">${esc(r.Satuan)}</td>
+                                      <td class="px-3 py-2 text-right font-mono tabular-nums">${formatRM(r.Harga_Satuan)}</td>
+                                      <td class="px-3 py-2 text-right font-mono font-medium tabular-nums">${formatRM(r.Jumlah_RAB)}</td>
+                                      <td class="px-3 py-2 text-right font-mono font-medium tabular-nums">${formatRM(r.Nominal_Realisasi)}</td>
+                                    </tr>
+                                  `).join("")}
+                                </tbody>
+                                ${rList.length > 0 ? `
+                                  <tfoot class="bg-slate-50 border-t border-slate-200 font-bold">
+                                    <tr>
+                                      <td colspan="5" class="px-3 py-2 text-right text-slate-600">Subtotal Rincian:</td>
+                                      <td class="px-3 py-2 text-right font-mono tabular-nums">${formatRM(k.Total_RAB)}</td>
+                                      <td class="px-3 py-2 text-right font-mono tabular-nums">${formatRM(k.Total_Realisasi)}</td>
+                                    </tr>
+                                  </tfoot>
+                                ` : ""}
+                              </table>
+                            </div>
+                          </td>
+                        </tr>
+                      ` : ""}
+                    `;
+                  }).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // ========================================================================
+    // 2. HALAMAN BIDANG (CRUD + ACCORDION RINCIAN + UPLOAD PROPOSAL & LPJ)
+    // ========================================================================
+    function renderBidang(el, bidangName) {
+      const bm = getBidangMeta(bidangName);
+      const { kegiatan } = getFilteredByPeriod();
+      const allBidang = kegiatan.filter((k) => k.Bidang === bidangName);
+      const q = STATE.filters.bidangSearch.trim().toLowerCase();
+
+      const filtered = allBidang.filter((k) => {
+        if (STATE.filters.bidangBulan !== "ALL" && k.Bulan !== STATE.filters.bidangBulan) return false;
+        if (STATE.filters.bidangTahun !== "ALL" && String(k.Tahun) !== String(STATE.filters.bidangTahun)) return false;
+        if (STATE.filters.bidangStatus !== "ALL" && k.Status_Kegiatan !== STATE.filters.bidangStatus) return false;
+        if (q && !k.Nama_Kegiatan.toLowerCase().includes(q) && !String(k.Keterangan || "").toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      const totalRab = allBidang.reduce((s, k) => s + Number(k.Total_RAB || 0), 0);
+      const totalReal = allBidang.reduce((s, k) => s + Number(k.Total_Realisasi || 0), 0);
+      const totalSaldo = totalRab - totalReal;
+      const editable = isEditable();
+
+      el.innerHTML = `
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 class="text-xl font-bold text-slate-900">Daftar Kegiatan Bidang ${esc(bidangName)}</h2>
+              <p class="text-xs text-slate-500 mt-1">
+                ${allBidang.length} kegiatan · RAB: <span class="font-mono font-semibold text-slate-800">${formatRM(totalRab)}</span> · Realisasi: <span class="font-mono font-semibold text-slate-800">${formatRM(totalReal)}</span> · Saldo: <span class="font-mono font-semibold text-slate-800">${formatRM(totalSaldo)}</span>
+              </p>
+            </div>
+            ${editable ? `
+              <button onclick="openKegiatanModal('${esc(bidangName)}')" class="h-9 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-2 whitespace-nowrap no-print">
+                <i class="fa-solid fa-plus"></i> Tambah Kegiatan
+              </button>
+            ` : ""}
+          </div>
+
+          <!-- FILTERS -->
+          <div class="bg-white border border-slate-200 rounded-xl p-3 flex flex-wrap items-center gap-2 no-print">
+            <input value="${esc(STATE.filters.bidangSearch)}" oninput="STATE.filters.bidangSearch=this.value;renderBidang(document.getElementById('content'),'${esc(bidangName)}')" placeholder="Cari nama kegiatan..." class="h-9 px-3 rounded-lg border border-slate-200 text-xs flex-1 min-w-[180px]" />
+            <select onchange="STATE.filters.bidangBulan=this.value;render()" class="h-9 px-3 rounded-lg border border-slate-200 text-xs bg-white">
+              <option value="ALL">Semua Bulan</option>
+              ${BULAN_LIST.map((b) => `<option value="${b}" ${STATE.filters.bidangBulan === b ? "selected" : ""}>${b}</option>`).join("")}
+            </select>
+            <input type="number" value="${STATE.filters.bidangTahun === "ALL" ? "" : esc(STATE.filters.bidangTahun)}" oninput="STATE.filters.bidangTahun=this.value||'ALL';renderBidang(document.getElementById('content'),'${esc(bidangName)}')" placeholder="Tahun" class="h-9 px-3 rounded-lg border border-slate-200 text-xs w-24" />
+            <select onchange="STATE.filters.bidangStatus=this.value;render()" class="h-9 px-3 rounded-lg border border-slate-200 text-xs bg-white">
+              <option value="ALL">Semua Status</option>
+              <option value="Terlaksana" ${STATE.filters.bidangStatus === "Terlaksana" ? "selected" : ""}>Terlaksana</option>
+              <option value="Proses" ${STATE.filters.bidangStatus === "Proses" ? "selected" : ""}>Proses</option>
+              <option value="Belum Terlaksana" ${STATE.filters.bidangStatus === "Belum Terlaksana" ? "selected" : ""}>Belum Terlaksana</option>
+            </select>
+          </div>
+
+          <!-- TABLE -->
+          <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs">
+                <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
+                  <tr>
+                    <th class="px-3 py-3 text-left font-semibold w-12">No</th>
+                    <th class="px-3 py-3 text-left font-semibold">Nama Program</th>
+                    <th class="px-3 py-3 text-left font-semibold whitespace-nowrap">Pelaksanaan</th>
+                    <th class="px-3 py-3 text-right font-semibold whitespace-nowrap">Total RAB</th>
+                    <th class="px-3 py-3 text-right font-semibold whitespace-nowrap">Realisasi</th>
+                    <th class="px-3 py-3 text-right font-semibold whitespace-nowrap">Saldo</th>
+                    <th class="px-3 py-3 text-left font-semibold whitespace-nowrap">Dokumen</th>
+                    <th class="px-3 py-3 text-center font-semibold whitespace-nowrap">Status</th>
+                    ${editable ? `<th class="px-3 py-3 text-right font-semibold whitespace-nowrap no-print">Aksi</th>` : ""}
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${filtered.length === 0 ? `
+                    <tr><td colspan="${editable ? 9 : 8}" class="px-4 py-10 text-center text-slate-400">Belum ada kegiatan pada bidang ${esc(bidangName)}.</td></tr>
+                  ` : filtered.map((k, idx) => {
+                    const expanded = STATE.expandedIds.has(k.ID_Kegiatan);
+                    const rList = STATE.rincian.filter((r) => r.ID_Kegiatan === k.ID_Kegiatan);
+                    return `
+                      <tr class="hover:bg-slate-50 transition-colors">
+                        <td onclick="toggleExpand('${esc(k.ID_Kegiatan)}')" class="px-3 py-3 font-mono text-slate-500 cursor-pointer whitespace-nowrap">
+                          <i class="fa-solid fa-caret-${expanded ? "down" : "right"} mr-1.5 text-slate-400"></i>${idx + 1}
+                        </td>
+                        <td onclick="toggleExpand('${esc(k.ID_Kegiatan)}')" class="px-3 py-3 cursor-pointer">
+                          <div class="font-semibold text-slate-900">${esc(k.Nama_Kegiatan)}</div>
+                          ${k.Keterangan ? `<div class="text-[11px] text-slate-500 mt-0.5">${esc(k.Keterangan)}</div>` : ""}
+                        </td>
+                        <td class="px-3 py-3 whitespace-nowrap text-slate-600">${esc(k.Bulan)} ${esc(k.Tahun)}</td>
+                        <td class="px-3 py-3 text-right font-mono tabular-nums whitespace-nowrap">${formatRM(k.Total_RAB)}</td>
+                        <td class="px-3 py-3 text-right font-mono tabular-nums whitespace-nowrap">${formatRM(k.Total_Realisasi)}</td>
+                        <td class="px-3 py-3 text-right font-mono font-semibold tabular-nums whitespace-nowrap">${formatRM(k.Saldo)}</td>
+                        <td class="px-3 py-3 whitespace-nowrap space-y-1">
+                          <div class="flex items-center gap-1.5">
+                            <span class="text-[10px] font-semibold text-slate-500 w-8">Prop:</span>
+                            ${k.Link_Proposal ? `<a href="${esc(k.Link_Proposal)}" target="_blank" class="underline text-blue-600 text-[11px]">Lihat</a>` : ""}
+                            <span class="text-[10px] px-1.5 py-0.5 rounded border ${statusClass(k.Status_Proposal)}">${esc(k.Status_Proposal)}</span>
+                          </div>
+                          <div class="flex items-center gap-1.5">
+                            <span class="text-[10px] font-semibold text-slate-500 w-8">LPJ:</span>
+                            ${k.Link_Laporan ? `<a href="${esc(k.Link_Laporan)}" target="_blank" class="underline text-blue-600 text-[11px]">Lihat</a>` : ""}
+                            <span class="text-[10px] px-1.5 py-0.5 rounded border ${statusClass(k.Status_Laporan)}">${esc(k.Status_Laporan)}</span>
+                          </div>
+                        </td>
+                        <td class="px-3 py-3 text-center whitespace-nowrap">
+                          <span class="inline-block px-2 py-0.5 rounded border text-[11px] font-medium ${statusClass(k.Status_Kegiatan)}">${esc(k.Status_Kegiatan)}</span>
+                        </td>
+                        ${editable ? `
+                          <td class="px-3 py-3 text-right whitespace-nowrap no-print">
+                            <div class="inline-flex items-center gap-1">
+                              <button onclick="openRincianModal('${esc(k.ID_Kegiatan)}')" title="Tambah Rincian" class="px-2 py-1 rounded border border-slate-200 hover:bg-slate-100 text-slate-700 text-[11px] font-medium">Rincian</button>
+                              <button onclick="openDocModal('${esc(k.ID_Kegiatan)}')" title="Proposal / LPJ" class="px-2 py-1 rounded border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-medium">Dok</button>
+                              <button onclick="openKegiatanModal('${esc(bidangName)}','${esc(k.ID_Kegiatan)}')" title="Edit" class="p-1.5 rounded hover:bg-slate-100 text-slate-600"><i class="fa-solid fa-pen"></i></button>
+                              <button onclick="deleteKegiatan('${esc(k.ID_Kegiatan)}')" title="Hapus" class="p-1.5 rounded hover:bg-rose-50 text-rose-600"><i class="fa-solid fa-trash"></i></button>
+                            </div>
+                          </td>
+                        ` : ""}
+                      </tr>
+                      ${expanded ? `
+                        <tr class="bg-slate-50/70">
+                          <td colspan="${editable ? 9 : 8}" class="px-6 py-3">
+                            <div class="border border-slate-200 rounded-lg bg-white overflow-hidden">
+                              <table class="w-full text-[11px]">
+                                <thead class="bg-slate-50 border-b border-slate-200 text-slate-500">
+                                  <tr>
+                                    <th class="px-3 py-2 text-left w-10">No</th>
+                                    <th class="px-3 py-2 text-left">Rincian Kebutuhan</th>
+                                    <th class="px-3 py-2 text-right w-16">Vol</th>
+                                    <th class="px-3 py-2 text-left w-20">Satuan</th>
+                                    <th class="px-3 py-2 text-right">Harga Satuan</th>
+                                    <th class="px-3 py-2 text-right">Jumlah</th>
+                                    <th class="px-3 py-2 text-right">Realisasi</th>
+                                    <th class="px-3 py-2 text-center w-16">Nota</th>
+                                    ${editable ? `<th class="px-3 py-2 text-right w-20 no-print">Aksi</th>` : ""}
+                                  </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                                  ${rList.length === 0 ? `
+                                    <tr><td colspan="${editable ? 9 : 8}" class="px-3 py-4 text-center text-slate-400">Belum ada rincian kebutuhan.</td></tr>
+                                  ` : rList.map((r, rIdx) => `
+                                    <tr>
+                                      <td class="px-3 py-2 font-mono text-slate-500">${idx + 1}.${rIdx + 1}</td>
+                                      <td class="px-3 py-2 text-slate-800">${esc(r.Uraian_Kebutuhan)}</td>
+                                      <td class="px-3 py-2 text-right font-mono tabular-nums">${Number(r.Volume)}</td>
+                                      <td class="px-3 py-2 text-slate-600">${esc(r.Satuan)}</td>
+                                      <td class="px-3 py-2 text-right font-mono tabular-nums">${formatRM(r.Harga_Satuan)}</td>
+                                      <td class="px-3 py-2 text-right font-mono font-medium tabular-nums">${formatRM(r.Jumlah_RAB)}</td>
+                                      <td class="px-3 py-2 text-right font-mono font-medium tabular-nums">${formatRM(r.Nominal_Realisasi)}</td>
+                                      <td class="px-3 py-2 text-center">${r.Link_Bukti_Nota ? `<a href="${esc(r.Link_Bukti_Nota)}" target="_blank" class="underline text-blue-600">Nota</a>` : "-"}</td>
+                                      ${editable ? `
+                                        <td class="px-3 py-2 text-right whitespace-nowrap no-print">
+                                          <button onclick="openRincianModal('${esc(k.ID_Kegiatan)}','${esc(r.ID_Rincian)}')" class="p-1 text-slate-600 hover:text-blue-600"><i class="fa-solid fa-pen"></i></button>
+                                          <button onclick="deleteRincian('${esc(r.ID_Rincian)}')" class="p-1 text-rose-600 hover:text-rose-800"><i class="fa-solid fa-trash"></i></button>
+                                        </td>
+                                      ` : ""}
+                                    </tr>
+                                  `).join("")}
+                                </tbody>
+                              </table>
+                            </div>
+                          </td>
+                        </tr>
+                      ` : ""}
+                    `;
+                  }).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // ========================================================================
+    // MODALS: KEGIATAN, RINCIAN, DOKUMEN PROPOSAL/LPJ
+    // ========================================================================
+    async function openKegiatanModal(defaultBidang, editId) {
+      if (!isEditable()) return;
+      const existing = editId ? STATE.kegiatan.find((k) => k.ID_Kegiatan === editId) : null;
+      const { value: form } = await Swal.fire({
+        title: existing ? "Edit Kegiatan" : "Tambah Kegiatan Baru",
+        width: 560,
+        html: `
+          <div class="text-left space-y-3 text-xs">
+            <div>
+              <label class="font-semibold text-slate-700 block mb-1">Bidang</label>
+              <select id="kBidang" class="w-full h-9 px-3 border border-slate-300 rounded-lg">
+                ${BIDANG_META.map((b) => `<option value="${b.key}" ${(existing ? existing.Bidang : defaultBidang) === b.key ? "selected" : ""}>${b.key}</option>`).join("")}
+              </select>
+            </div>
+            <div>
+              <label class="font-semibold text-slate-700 block mb-1">Nama Kegiatan (otomatis HURUF BESAR)</label>
+              <input id="kNama" oninput="this.value=this.value.toUpperCase()" value="${esc(existing ? existing.Nama_Kegiatan : "")}" class="w-full h-9 px-3 border border-slate-300 rounded-lg uppercase" placeholder="CONTOH: PELAKSANAAN UJIAN" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="font-semibold text-slate-700 block mb-1">Bulan</label>
+                <select id="kBulan" class="w-full h-9 px-3 border border-slate-300 rounded-lg">
+                  ${BULAN_LIST.map((b) => `<option value="${b}" ${(existing ? existing.Bulan : "Januari") === b ? "selected" : ""}>${b}</option>`).join("")}
+                </select>
+              </div>
+              <div>
+                <label class="font-semibold text-slate-700 block mb-1">Tahun</label>
+                <input id="kTahun" type="number" value="${esc(existing ? existing.Tahun : (STATE.tahun === "ALL" ? "2026" : STATE.tahun))}" class="w-full h-9 px-3 border border-slate-300 rounded-lg" />
+              </div>
+            </div>
+            <div>
+              <label class="font-semibold text-slate-700 block mb-1">Keterangan</label>
+              <textarea id="kKet" rows="2" class="w-full p-2.5 border border-slate-300 rounded-lg">${esc(existing ? existing.Keterangan : "")}</textarea>
+            </div>
+            <div>
+              <label class="font-semibold text-slate-700 block mb-1">Upload Proposal PDF (opsional)</label>
+              <input id="kPropFile" type="file" accept="application/pdf" class="w-full text-xs" />
+            </div>
+          </div>
+        `,
+        showCancelButton: true,
+        confirmButtonText: "Simpan",
+        cancelButtonText: "Batal",
+        confirmButtonColor: "#2563eb",
+        preConfirm: async () => {
+          const nama = document.getElementById("kNama").value.trim().toUpperCase();
+          if (!nama) {
+            Swal.showValidationMessage("Nama kegiatan wajib diisi.");
+            return false;
           }
+          const bulan = document.getElementById("kBulan").value;
+          const fileInput = document.getElementById("kPropFile");
+          let proposalFile = null;
+          if (fileInput.files && fileInput.files[0]) {
+            proposalFile = await fileToBase64(fileInput.files[0]);
+          }
+          return {
+            data: {
+              ID_Kegiatan: existing ? existing.ID_Kegiatan : "",
+              Bidang: document.getElementById("kBidang").value,
+              Nama_Kegiatan: nama,
+              Bulan: bulan,
+              Tahun: document.getElementById("kTahun").value.trim(),
+              Semester: getSemesterFromBulan(bulan),
+              Keterangan: document.getElementById("kKet").value.trim(),
+            },
+            proposalFile,
+          };
+        },
+      });
+      if (!form) return;
+
+      if (!isGasConfigured()) {
+        const id = form.data.ID_Kegiatan || "KEG-" + Date.now();
+        if (existing) {
+          Object.assign(existing, form.data);
+          if (form.proposalFile) existing.Status_Proposal = "Menunggu ACC";
+        } else {
+          STATE.kegiatan.push({ ...form.data, ID_Kegiatan: id, Total_RAB: 0, Total_Realisasi: 0, Saldo: 0, Status_Kegiatan: "Belum Terlaksana", Link_Proposal: "", Status_Proposal: form.proposalFile ? "Menunggu ACC" : "Belum Ada", Link_Laporan: "", Status_Laporan: "Belum Ada" });
         }
-        // The cookie could not be set, so initiate the recovery flow.
-        document.querySelector('.logo').classList.add('hidden');
-        document.querySelector('.spinner').classList.add('hidden');
-        document.querySelector('#error-ui').classList.remove('hidden');
+        render();
+        return Swal.fire("Tersimpan (Demo)", "Data kegiatan diperbarui secara lokal.", "success");
       }
 
-      // Start the cookie verification process.
-      verifyCanSetCookies();
-    </script>
-  </body>
+      try {
+        Swal.fire({ title: "Menyimpan...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        const res = await apiPost({ action: "saveKegiatan", data: form.data, proposalFile: form.proposalFile });
+        await loadAllData(false);
+        Swal.fire("Berhasil", res.message, "success");
+      } catch (err) {
+        Swal.fire("Gagal", err.message, "error");
+      }
+    }
+
+    async function deleteKegiatan(id) {
+      if (!isEditable()) return;
+      const confirm = await Swal.fire({
+        title: "Hapus kegiatan ini?",
+        text: "Seluruh rincian kebutuhan di bawahnya juga akan terhapus.",
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonText: "Ya, Hapus",
+        cancelButtonText: "Batal",
+        confirmButtonColor: "#e11d48",
+      });
+      if (!confirm.isConfirmed) return;
+
+      if (!isGasConfigured()) {
+        STATE.kegiatan = STATE.kegiatan.filter((k) => k.ID_Kegiatan !== id);
+        STATE.rincian = STATE.rincian.filter((r) => r.ID_Kegiatan !== id);
+        render();
+        return Swal.fire("Terhapus (Demo)", "Data dihapus secara lokal.", "success");
+      }
+
+      try {
+        Swal.fire({ title: "Menghapus...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        const res = await apiPost({ action: "deleteKegiatan", ID_Kegiatan: id });
+        await loadAllData(false);
+        Swal.fire("Berhasil", res.message, "success");
+      } catch (err) {
+        Swal.fire("Gagal", err.message, "error");
+      }
+    }
+
+    async function openRincianModal(idKegiatan, editRincianId) {
+      if (!isEditable()) return;
+      const keg = STATE.kegiatan.find((k) => k.ID_Kegiatan === idKegiatan);
+      if (!keg) return;
+      const existing = editRincianId ? STATE.rincian.find((r) => r.ID_Rincian === editRincianId) : null;
+      const propApproved = keg.Status_Proposal === "Disetujui";
+
+      const { value: form } = await Swal.fire({
+        title: existing ? "Edit Rincian Kebutuhan" : "Tambah Rincian Kebutuhan",
+        width: 560,
+        html: `
+          <div class="text-left space-y-3 text-xs">
+            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 font-semibold text-slate-800">${esc(keg.Nama_Kegiatan)}</div>
+            ${!propApproved ? `<div class="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800">Status Proposal masih <b>${esc(keg.Status_Proposal)}</b>. Realisasi dikunci hingga Proposal Disetujui (ACC).</div>` : ""}
+            <div>
+              <label class="font-semibold text-slate-700 block mb-1">Uraian Kebutuhan</label>
+              <input id="rUraian" value="${esc(existing ? existing.Uraian_Kebutuhan : "")}" class="w-full h-9 px-3 border border-slate-300 rounded-lg" />
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="font-semibold text-slate-700 block mb-1">Volume</label>
+                <input id="rVol" type="number" step="any" value="${existing ? existing.Volume : 1}" oninput="window._calcRincianTotal()" class="w-full h-9 px-3 border border-slate-300 rounded-lg font-mono" />
+              </div>
+              <div>
+                <label class="font-semibold text-slate-700 block mb-1">Satuan</label>
+                <input id="rSat" value="${esc(existing ? existing.Satuan : "Paket")}" class="w-full h-9 px-3 border border-slate-300 rounded-lg" />
+              </div>
+              <div>
+                <label class="font-semibold text-slate-700 block mb-1">Harga (RM)</label>
+                <input id="rHarga" type="number" step="0.01" value="${existing ? existing.Harga_Satuan : 0}" oninput="window._calcRincianTotal()" class="w-full h-9 px-3 border border-slate-300 rounded-lg font-mono" />
+              </div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-blue-50 border border-blue-200 flex justify-between font-bold text-blue-900">
+              <span>Jumlah RAB (Volume × Harga)</span>
+              <span id="rTotalPreview" class="font-mono">${formatRM(existing ? existing.Jumlah_RAB : 0)}</span>
+            </div>
+            <div>
+              <label class="font-semibold text-slate-700 block mb-1">Nominal Realisasi (RM)</label>
+              <input id="rReal" type="number" step="0.01" value="${existing ? existing.Nominal_Realisasi : 0}" ${propApproved ? "" : "disabled"} class="w-full h-9 px-3 border border-slate-300 rounded-lg font-mono disabled:bg-slate-100" />
+            </div>
+            <div>
+              <label class="font-semibold text-slate-700 block mb-1">Bukti Nota PDF/Gambar (opsional)</label>
+              <input id="rNotaFile" type="file" accept="application/pdf,image/*" class="w-full text-xs" />
+            </div>
+          </div>
+        `,
+        didOpen: () => {
+          window._calcRincianTotal = () => {
+            const v = parseFloat(document.getElementById("rVol").value) || 0;
+            const h = parseFloat(document.getElementById("rHarga").value) || 0;
+            document.getElementById("rTotalPreview").textContent = formatRM(v * h);
+          };
+          window._calcRincianTotal();
+        },
+        showCancelButton: true,
+        confirmButtonText: "Simpan Rincian",
+        cancelButtonText: "Batal",
+        confirmButtonColor: "#2563eb",
+        preConfirm: async () => {
+          const uraian = document.getElementById("rUraian").value.trim();
+          if (!uraian) {
+            Swal.showValidationMessage("Uraian kebutuhan wajib diisi.");
+            return false;
+          }
+          const vol = parseFloat(document.getElementById("rVol").value) || 0;
+          const harga = parseFloat(document.getElementById("rHarga").value) || 0;
+          const real = propApproved ? (parseFloat(document.getElementById("rReal").value) || 0) : 0;
+          const nf = document.getElementById("rNotaFile");
+          let notaFile = null;
+          if (nf.files && nf.files[0]) notaFile = await fileToBase64(nf.files[0]);
+          return {
+            data: {
+              ID_Rincian: existing ? existing.ID_Rincian : "",
+              ID_Kegiatan: idKegiatan,
+              Uraian_Kebutuhan: uraian,
+              Volume: vol,
+              Satuan: document.getElementById("rSat").value.trim() || "Paket",
+              Harga_Satuan: harga,
+              Jumlah_RAB: vol * harga,
+              Nominal_Realisasi: real,
+            },
+            notaFile,
+          };
+        },
+      });
+      if (!form) return;
+
+      if (!isGasConfigured()) {
+        if (existing) Object.assign(existing, form.data);
+        else STATE.rincian.push({ ...form.data, ID_Rincian: "RIN-" + Date.now(), Link_Bukti_Nota: "" });
+        STATE.expandedIds.add(idKegiatan);
+        render();
+        return Swal.fire("Tersimpan (Demo)", "Rincian diperbarui secara lokal.", "success");
+      }
+
+      try {
+        Swal.fire({ title: "Menyimpan...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        const res = await apiPost({ action: "saveRincian", data: form.data, notaFile: form.notaFile });
+        STATE.expandedIds.add(idKegiatan);
+        await loadAllData(false);
+        Swal.fire("Berhasil", res.message, "success");
+      } catch (err) {
+        Swal.fire("Gagal", err.message, "error");
+      }
+    }
+
+    async function deleteRincian(id) {
+      if (!isEditable()) return;
+      const c = await Swal.fire({ title: "Hapus rincian ini?", icon: "warning", showCancelButton: true, confirmButtonColor: "#e11d48", confirmButtonText: "Hapus", cancelButtonText: "Batal" });
+      if (!c.isConfirmed) return;
+
+      if (!isGasConfigured()) {
+        STATE.rincian = STATE.rincian.filter((r) => r.ID_Rincian !== id);
+        render();
+        return;
+      }
+
+      try {
+        Swal.fire({ title: "Menghapus...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        await apiPost({ action: "deleteRincian", ID_Rincian: id });
+        await loadAllData(false);
+        Swal.fire("Berhasil", "Rincian berhasil dihapus.", "success");
+      } catch (err) {
+        Swal.fire("Gagal", err.message, "error");
+      }
+    }
+
+    async function openDocModal(idKegiatan) {
+      if (!isEditable()) return;
+      const k = STATE.kegiatan.find((item) => item.ID_Kegiatan === idKegiatan);
+      if (!k) return;
+
+      const { value: choice } = await Swal.fire({
+        title: "Dokumen Proposal & LPJ",
+        width: 560,
+        html: `
+          <div class="text-left space-y-4 text-xs">
+            <div class="p-2.5 bg-slate-50 border border-slate-200 rounded-lg font-semibold">${esc(k.Nama_Kegiatan)}</div>
+            <div class="p-3 border border-slate-200 rounded-lg space-y-2">
+              <div class="font-bold text-slate-800">1. Proposal Kegiatan</div>
+              <div>Status saat ini: <span class="px-1.5 py-0.5 rounded border ${statusClass(k.Status_Proposal)}">${esc(k.Status_Proposal)}</span></div>
+              <input id="dPropFile" type="file" accept="application/pdf" class="w-full" />
+              <div class="flex flex-wrap gap-2 pt-1">
+                <button type="button" onclick="window._docAction('uploadProposal')" class="px-3 py-1.5 rounded bg-blue-600 text-white font-semibold">Upload Proposal</button>
+                <button type="button" onclick="window._docAction('accProposal')" class="px-3 py-1.5 rounded bg-emerald-600 text-white font-semibold">ACC / Setujui</button>
+                <button type="button" onclick="window._docAction('revisiProposal')" class="px-3 py-1.5 rounded bg-amber-600 text-white font-semibold">Minta Revisi</button>
+              </div>
+            </div>
+            <div class="p-3 border border-slate-200 rounded-lg space-y-2">
+              <div class="font-bold text-slate-800">2. Laporan Pertanggungjawaban (LPJ)</div>
+              <div>Status saat ini: <span class="px-1.5 py-0.5 rounded border ${statusClass(k.Status_Laporan)}">${esc(k.Status_Laporan)}</span></div>
+              <input id="dLpjFile" type="file" accept="application/pdf" class="w-full" />
+              <div class="flex flex-wrap gap-2 pt-1">
+                <button type="button" onclick="window._docAction('uploadLaporan')" class="px-3 py-1.5 rounded bg-blue-600 text-white font-semibold">Upload LPJ</button>
+                <button type="button" onclick="window._docAction('accLaporan')" class="px-3 py-1.5 rounded bg-emerald-600 text-white font-semibold">Setujui LPJ</button>
+              </div>
+            </div>
+          </div>
+        `,
+        showConfirmButton: false,
+        showCancelButton: true,
+        cancelButtonText: "Tutup",
+        didOpen: () => {
+          window._docAction = async (type) => {
+            try {
+              if (!isGasConfigured()) {
+                if (type === "uploadProposal") k.Status_Proposal = "Menunggu ACC";
+                if (type === "accProposal") k.Status_Proposal = "Disetujui";
+                if (type === "revisiProposal") k.Status_Proposal = "Revisi";
+                if (type === "uploadLaporan") k.Status_Laporan = "Terkirim";
+                if (type === "accLaporan") k.Status_Laporan = "Disetujui";
+                Swal.close();
+                render();
+                return Swal.fire("Berhasil (Demo)", "Status dokumen diperbarui.", "success");
+              }
+
+              if (type === "uploadProposal") {
+                const f = document.getElementById("dPropFile").files[0];
+                if (!f) return Swal.showValidationMessage("Pilih file Proposal PDF terlebih dahulu.");
+                const file = await fileToBase64(f);
+                Swal.fire({ title: "Mengunggah ke Drive...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+                await apiPost({ action: "uploadProposal", ID_Kegiatan: idKegiatan, file });
+              } else if (type === "accProposal") {
+                Swal.fire({ title: "Menyimpan...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+                await apiPost({ action: "updateProposalStatus", ID_Kegiatan: idKegiatan, Status_Proposal: "Disetujui" });
+              } else if (type === "revisiProposal") {
+                Swal.fire({ title: "Menyimpan...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+                await apiPost({ action: "updateProposalStatus", ID_Kegiatan: idKegiatan, Status_Proposal: "Revisi" });
+              } else if (type === "uploadLaporan") {
+                const f = document.getElementById("dLpjFile").files[0];
+                if (!f) return Swal.showValidationMessage("Pilih file LPJ PDF terlebih dahulu.");
+                const file = await fileToBase64(f);
+                Swal.fire({ title: "Mengunggah ke Drive...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+                await apiPost({ action: "uploadLaporan", ID_Kegiatan: idKegiatan, file });
+              } else if (type === "accLaporan") {
+                Swal.fire({ title: "Menyimpan...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+                await apiPost({ action: "updateLaporanStatus", ID_Kegiatan: idKegiatan, Status_Laporan: "Disetujui" });
+              }
+              await loadAllData(false);
+              Swal.fire("Berhasil", "Dokumen berhasil diperbarui.", "success");
+            } catch (err) {
+              Swal.fire("Gagal", err.message, "error");
+            }
+          };
+        },
+      });
+      return choice;
+    }
+
+    // ========================================================================
+    // 3. PENDAPATAN & SALDO
+    // ========================================================================
+    function renderPendapatan(el) {
+      const { pendapatan } = getFilteredByPeriod();
+      const total = pendapatan.reduce((s, p) => s + Number(p.Nominal || 0), 0);
+      const editable = isEditable();
+
+      el.innerHTML = `
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-bold text-slate-900">Pendapatan &amp; Saldo</h2>
+              <p class="text-xs text-slate-500 mt-1">Total penerimaan periode aktif: <span class="font-mono font-bold text-slate-900">${formatRM(total)}</span></p>
+            </div>
+            ${editable ? `<button onclick="openPendapatanModal()" class="h-9 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-2 no-print"><i class="fa-solid fa-plus"></i> Tambah Pendapatan</button>` : ""}
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs">
+                <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
+                  <tr>
+                    <th class="px-4 py-3 text-left font-semibold w-12">No</th>
+                    <th class="px-3 py-3 text-left font-semibold">Periode</th>
+                    <th class="px-3 py-3 text-left font-semibold">Jenis Dana</th>
+                    <th class="px-3 py-3 text-left font-semibold">Sumber Dana</th>
+                    <th class="px-3 py-3 text-left font-semibold">Tanggal</th>
+                    <th class="px-3 py-3 text-right font-semibold">Nominal</th>
+                    <th class="px-3 py-3 text-left font-semibold">Keterangan</th>
+                    ${editable ? `<th class="px-4 py-3 text-right font-semibold w-20 no-print">Aksi</th>` : ""}
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${pendapatan.length === 0 ? `<tr><td colspan="${editable ? 8 : 7}" class="px-4 py-10 text-center text-slate-400">Belum ada data pendapatan.</td></tr>` : pendapatan.map((p, idx) => `
+                    <tr class="hover:bg-slate-50">
+                      <td class="px-4 py-3 font-mono text-slate-500">${idx + 1}</td>
+                      <td class="px-3 py-3 whitespace-nowrap">${esc(p.Tahun)} / Sem ${esc(p.Semester)}</td>
+                      <td class="px-3 py-3 font-medium">${esc(p.Jenis_Dana)}</td>
+                      <td class="px-3 py-3 font-semibold text-slate-900">${esc(p.Sumber_Dana)}</td>
+                      <td class="px-3 py-3 font-mono text-slate-500 whitespace-nowrap">${esc(p.Tanggal_Input)}</td>
+                      <td class="px-3 py-3 text-right font-mono font-bold tabular-nums whitespace-nowrap">${formatRM(p.Nominal)}</td>
+                      <td class="px-3 py-3 text-slate-500">${esc(p.Keterangan)}</td>
+                      ${editable ? `
+                        <td class="px-4 py-3 text-right whitespace-nowrap no-print">
+                          <button onclick="openPendapatanModal('${esc(p.ID_Dana)}')" class="p-1.5 text-slate-600 hover:text-blue-600"><i class="fa-solid fa-pen"></i></button>
+                          <button onclick="deletePendapatan('${esc(p.ID_Dana)}')" class="p-1.5 text-rose-600 hover:text-rose-800"><i class="fa-solid fa-trash"></i></button>
+                        </td>
+                      ` : ""}
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    async function openPendapatanModal(editId) {
+      if (!isEditable()) return;
+      const existing = editId ? STATE.pendapatan.find((p) => p.ID_Dana === editId) : null;
+      const { value: data } = await Swal.fire({
+        title: existing ? "Edit Pendapatan" : "Tambah Pendapatan / Saldo",
+        html: `
+          <div class="text-left space-y-3 text-xs">
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="font-semibold block mb-1">Tahun</label><input id="pTahun" type="number" value="${esc(existing ? existing.Tahun : (STATE.tahun === "ALL" ? "2026" : STATE.tahun))}" class="w-full h-9 px-3 border rounded-lg" /></div>
+              <div><label class="font-semibold block mb-1">Semester</label><select id="pSem" class="w-full h-9 px-3 border rounded-lg"><option value="1" ${(existing ? existing.Semester : "1") === "1" ? "selected" : ""}>1</option><option value="2" ${(existing ? existing.Semester : "1") === "2" ? "selected" : ""}>2</option></select></div>
+            </div>
+            <div><label class="font-semibold block mb-1">Jenis Dana</label><select id="pJenis" class="w-full h-9 px-3 border rounded-lg"><option ${existing?.Jenis_Dana === "Saldo Tahun Lalu" ? "selected" : ""}>Saldo Tahun Lalu</option><option ${existing?.Jenis_Dana === "Pendapatan Semester" ? "selected" : ""}>Pendapatan Semester</option><option ${existing?.Jenis_Dana === "Dana Bantuan Lainnya" ? "selected" : ""}>Dana Bantuan Lainnya</option></select></div>
+            <div><label class="font-semibold block mb-1">Sumber Dana</label><input id="pSumber" value="${esc(existing ? existing.Sumber_Dana : "")}" class="w-full h-9 px-3 border rounded-lg" /></div>
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="font-semibold block mb-1">Nominal (RM)</label><input id="pNom" type="number" step="0.01" value="${existing ? existing.Nominal : 0}" class="w-full h-9 px-3 border rounded-lg font-mono" /></div>
+              <div><label class="font-semibold block mb-1">Tanggal Input</label><input id="pTgl" type="date" value="${esc(existing ? existing.Tanggal_Input : new Date().toISOString().slice(0, 10))}" class="w-full h-9 px-3 border rounded-lg" /></div>
+            </div>
+            <div><label class="font-semibold block mb-1">Keterangan</label><textarea id="pKet" rows="2" class="w-full p-2 border rounded-lg">${esc(existing ? existing.Keterangan : "")}</textarea></div>
+          </div>
+        `,
+        showCancelButton: true,
+        confirmButtonText: "Simpan",
+        cancelButtonText: "Batal",
+        confirmButtonColor: "#2563eb",
+        preConfirm: () => {
+          const sumber = document.getElementById("pSumber").value.trim();
+          if (!sumber) { Swal.showValidationMessage("Sumber dana wajib diisi."); return false; }
+          return {
+            ID_Dana: existing ? existing.ID_Dana : "",
+            Tahun: document.getElementById("pTahun").value.trim(),
+            Semester: document.getElementById("pSem").value,
+            Jenis_Dana: document.getElementById("pJenis").value,
+            Sumber_Dana: sumber,
+            Nominal: parseFloat(document.getElementById("pNom").value) || 0,
+            Tanggal_Input: document.getElementById("pTgl").value,
+            Keterangan: document.getElementById("pKet").value.trim(),
+          };
+        },
+      });
+      if (!data) return;
+
+      if (!isGasConfigured()) {
+        if (existing) Object.assign(existing, data);
+        else STATE.pendapatan.push({ ...data, ID_Dana: "DANA-" + Date.now() });
+        render();
+        return;
+      }
+
+      try {
+        Swal.fire({ title: "Menyimpan...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        const res = await apiPost({ action: "savePendapatan", data });
+        await loadAllData(false);
+        Swal.fire("Berhasil", res.message, "success");
+      } catch (err) {
+        Swal.fire("Gagal", err.message, "error");
+      }
+    }
+
+    async function deletePendapatan(id) {
+      if (!isEditable()) return;
+      const c = await Swal.fire({ title: "Hapus data pendapatan ini?", icon: "warning", showCancelButton: true, confirmButtonColor: "#e11d48", confirmButtonText: "Hapus", cancelButtonText: "Batal" });
+      if (!c.isConfirmed) return;
+
+      if (!isGasConfigured()) {
+        STATE.pendapatan = STATE.pendapatan.filter((p) => p.ID_Dana !== id);
+        render();
+        return;
+      }
+
+      try {
+        Swal.fire({ title: "Menghapus...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        await apiPost({ action: "deletePendapatan", ID_Dana: id });
+        await loadAllData(false);
+        Swal.fire("Berhasil", "Data pendapatan berhasil dihapus.", "success");
+      } catch (err) {
+        Swal.fire("Gagal", err.message, "error");
+      }
+    }
+
+    // ========================================================================
+    // 4. REKAPITULASI RAB
+    // ========================================================================
+    function renderRekapitulasi(el) {
+      const { kegiatan } = getFilteredByPeriod();
+      const rows = BIDANG_META.map((b, idx) => {
+        const items = kegiatan.filter((k) => k.Bidang === b.key);
+        const rab = items.reduce((s, k) => s + Number(k.Total_RAB || 0), 0);
+        const real = items.reduce((s, k) => s + Number(k.Total_Realisasi || 0), 0);
+        return { no: idx + 1, bidang: b.key, color: b.color, count: items.length, rab, real, saldo: rab - real };
+      });
+      const grandCount = rows.reduce((s, r) => s + r.count, 0);
+      const grandRab = rows.reduce((s, r) => s + r.rab, 0);
+      const grandReal = rows.reduce((s, r) => s + r.real, 0);
+      const grandSaldo = grandRab - grandReal;
+
+      el.innerHTML = `
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-bold text-slate-900">Rekapitulasi RAB</h2>
+              <p class="text-xs text-slate-500 mt-1">Ringkasan total per bidang untuk Tahun ${STATE.tahun === "ALL" ? "Semua" : esc(STATE.tahun)} / Semester ${STATE.semester === "ALL" ? "Semua" : esc(STATE.semester)}</p>
+            </div>
+            <div class="flex items-center gap-2 no-print">
+              <button onclick="exportRekapExcel()" class="h-9 px-3.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold flex items-center gap-2"><i class="fa-solid fa-file-excel text-emerald-600"></i> Export Excel</button>
+              <button onclick="window.print()" class="h-9 px-3.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold flex items-center gap-2"><i class="fa-solid fa-print text-slate-600"></i> Print / PDF</button>
+            </div>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <table class="w-full text-sm">
+              <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs">
+                <tr>
+                  <th class="px-4 py-3 text-left font-semibold w-14">No</th>
+                  <th class="px-4 py-3 text-left font-semibold">Bidang</th>
+                  <th class="px-4 py-3 text-center font-semibold">Jumlah Kegiatan</th>
+                  <th class="px-4 py-3 text-right font-semibold">Total RAB</th>
+                  <th class="px-4 py-3 text-right font-semibold">Total Realisasi</th>
+                  <th class="px-4 py-3 text-right font-semibold">Saldo</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${rows.map((r) => `
+                  <tr class="hover:bg-slate-50">
+                    <td class="px-4 py-3 font-mono text-slate-500">${r.no}</td>
+                    <td class="px-4 py-3 font-semibold" style="color:${r.color}">${esc(r.bidang)}</td>
+                    <td class="px-4 py-3 text-center font-mono tabular-nums">${r.count}</td>
+                    <td class="px-4 py-3 text-right font-mono tabular-nums">${formatRM(r.rab)}</td>
+                    <td class="px-4 py-3 text-right font-mono tabular-nums">${formatRM(r.real)}</td>
+                    <td class="px-4 py-3 text-right font-mono font-semibold tabular-nums">${formatRM(r.saldo)}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+              <tfoot class="bg-slate-900 text-white font-bold">
+                <tr>
+                  <td colspan="2" class="px-4 py-3">GRAND TOTAL</td>
+                  <td class="px-4 py-3 text-center font-mono tabular-nums">${grandCount}</td>
+                  <td class="px-4 py-3 text-right font-mono tabular-nums">${formatRM(grandRab)}</td>
+                  <td class="px-4 py-3 text-right font-mono tabular-nums">${formatRM(grandReal)}</td>
+                  <td class="px-4 py-3 text-right font-mono tabular-nums">${formatRM(grandSaldo)}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    // ========================================================================
+    // 5. PENGATURAN
+    // ========================================================================
+    function renderPengaturan(el) {
+      const editable = isEditable();
+      el.innerHTML = `
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="lg:col-span-2 bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+            <h2 class="text-lg font-bold text-slate-900">Identitas Sekolah &amp; Konfigurasi Drive</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+              <div>
+                <label class="font-semibold text-slate-700 block mb-1">Nama Sekolah</label>
+                <input id="setSekolah" ${editable ? "" : "disabled"} value="${esc(getSetting("Nama_Sekolah", ""))}" class="w-full h-10 px-3 border border-slate-300 rounded-lg disabled:bg-slate-100" />
+              </div>
+              <div>
+                <label class="font-semibold text-slate-700 block mb-1">Kepala Sekolah</label>
+                <input id="setKepsek" ${editable ? "" : "disabled"} value="${esc(getSetting("Kepala_Sekolah", ""))}" class="w-full h-10 px-3 border border-slate-300 rounded-lg disabled:bg-slate-100" />
+              </div>
+              <div>
+                <label class="font-semibold text-slate-700 block mb-1">Bendahara</label>
+                <input id="setBendahara" ${editable ? "" : "disabled"} value="${esc(getSetting("Bendahara", ""))}" class="w-full h-10 px-3 border border-slate-300 rounded-lg disabled:bg-slate-100" />
+              </div>
+              <div>
+                <label class="font-semibold text-slate-700 block mb-1">ID Folder Google Drive</label>
+                <input id="setFolder" ${editable ? "" : "disabled"} value="${esc(getSetting("ID_Folder_Drive", "1bGCFivjuPBUOO1JS3ofjjqTnxfytBMxH"))}" class="w-full h-10 px-3 border border-slate-300 rounded-lg font-mono disabled:bg-slate-100" />
+              </div>
+            </div>
+            ${editable ? `
+              <div class="pt-2">
+                <button onclick="savePengaturanForm()" class="h-10 px-5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">Simpan Pengaturan</button>
+              </div>
+            ` : `<p class="text-xs text-slate-500">Buka kunci akses edit terlebih dahulu untuk mengubah pengaturan.</p>`}
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+            <h2 class="text-lg font-bold text-slate-900">Kontrol Akses Edit</h2>
+            <p class="text-xs text-slate-600">Status saat ini di sheet <b>user</b>:</p>
+            <div class="p-4 rounded-xl border ${editable ? "bg-emerald-50 border-emerald-200 text-emerald-800" : "bg-rose-50 border-rose-200 text-rose-800"} flex items-center gap-3">
+              <i class="fa-solid ${editable ? "fa-lock-open" : "fa-lock"} text-xl"></i>
+              <div>
+                <div class="text-sm font-bold">${esc(STATE.access.statusAksesEdit)}</div>
+                <div class="text-[11px]">${editable ? "Pengguna dapat menambah/mengubah data." : "Mode baca saja aktif untuk semua pengunjung."}</div>
+              </div>
+            </div>
+            <button onclick="openAdminLockModal()" class="w-full h-10 rounded-lg text-xs font-semibold text-white ${editable ? "bg-rose-600 hover:bg-rose-700" : "bg-emerald-600 hover:bg-emerald-700"}">
+              ${editable ? "Kunci Akses Edit" : "Buka Akses Edit"}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    async function savePengaturanForm() {
+      if (!isEditable()) return;
+      const items = [
+        { Kategori: "Identitas", Key_Name: "Nama_Sekolah", Value: document.getElementById("setSekolah").value.trim(), Keterangan: "Nama resmi sekolah" },
+        { Kategori: "Identitas", Key_Name: "Kepala_Sekolah", Value: document.getElementById("setKepsek").value.trim(), Keterangan: "Nama kepala sekolah" },
+        { Kategori: "Identitas", Key_Name: "Bendahara", Value: document.getElementById("setBendahara").value.trim(), Keterangan: "Nama bendahara DDKS" },
+        { Kategori: "Drive", Key_Name: "ID_Folder_Drive", Value: document.getElementById("setFolder").value.trim(), Keterangan: "Folder penyimpanan Proposal & LPJ" },
+      ];
+
+      if (!isGasConfigured()) {
+        STATE.pengaturan = items;
+        updateHeaderUI();
+        return Swal.fire("Tersimpan (Demo)", "Pengaturan diperbarui secara lokal.", "success");
+      }
+
+      try {
+        Swal.fire({ title: "Menyimpan...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        const res = await apiPost({ action: "savePengaturan", items });
+        await loadAllData(false);
+        Swal.fire("Berhasil", res.message, "success");
+      } catch (err) {
+        Swal.fire("Gagal", err.message, "error");
+      }
+    }
+
+    // ========================================================================
+    // EXCEL EXPORTS (SheetJS)
+    // ========================================================================
+    function exportDashboardExcel() {
+      const { kegiatan } = getFilteredByPeriod();
+      const rows = kegiatan.map((k, idx) => ({
+        No: idx + 1,
+        Bidang: k.Bidang,
+        Nama_Kegiatan: k.Nama_Kegiatan,
+        Bulan: k.Bulan,
+        Tahun: k.Tahun,
+        Semester: k.Semester,
+        Total_RAB: Number(k.Total_RAB),
+        Total_Realisasi: Number(k.Total_Realisasi),
+        Saldo: Number(k.Saldo),
+        Status_Kegiatan: k.Status_Kegiatan,
+        Status_Proposal: k.Status_Proposal,
+        Status_Laporan: k.Status_Laporan,
+      }));
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Program_Kerja");
+      XLSX.writeFile(wb, `RAB_DDKS_${STATE.tahun}_Sem${STATE.semester}.xlsx`);
+    }
+
+    function exportRekapExcel() {
+      const { kegiatan } = getFilteredByPeriod();
+      const rows = BIDANG_META.map((b, idx) => {
+        const items = kegiatan.filter((k) => k.Bidang === b.key);
+        const rab = items.reduce((s, k) => s + Number(k.Total_RAB || 0), 0);
+        const real = items.reduce((s, k) => s + Number(k.Total_Realisasi || 0), 0);
+        return {
+          No: idx + 1,
+          Bidang: b.key,
+          Jumlah_Kegiatan: items.length,
+          Total_RAB: rab,
+          Total_Realisasi: real,
+          Saldo: rab - real,
+        };
+      });
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Rekapitulasi");
+      XLSX.writeFile(wb, `Rekap_RAB_DDKS_${STATE.tahun}_Sem${STATE.semester}.xlsx`);
+    }
+
+    // ========================================================================
+    // INIT
+    // ========================================================================
+    renderSidebarBidang();
+    loadAllData(false);
+  </script>
+</body>
 </html>
