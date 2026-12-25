@@ -162,7 +162,7 @@
   </div>
 
   <!-- NON-BLOCKING SYNC STATUS TOAST -->
-  <div id="syncToast" class="fixed bottom-4 right-4 z-50 hidden px-4 py-2.5 rounded-lg text-xs font-semibold text-white bg-slate-900 shadow-lg flex items-center gap-2 no-print"></div>
+  <div id="syncToast" class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 hidden px-3.5 py-2 rounded-lg text-xs font-semibold text-white bg-slate-900/95 shadow-xl flex items-center gap-2 whitespace-nowrap pointer-events-none no-print"></div>
 
   <script>
     // ========================================================================
@@ -192,6 +192,7 @@
       guru: [],
       komite: [],
       statusProposal: ["Menunggu ACC", "Disetujui", "Revisi", "Ditolak"],
+      tahun: ["2027", "2028", "2029"],
     };
 
     const STATE = {
@@ -255,13 +256,13 @@
     function showToast(text, type) {
       const el = document.getElementById("syncToast");
       clearTimeout(toastTimer);
-      const bg = type === "error" ? "bg-rose-700" : type === "success" ? "bg-emerald-700" : "bg-slate-900";
+      const bg = type === "error" ? "bg-rose-700/95" : type === "success" ? "bg-emerald-700/95" : "bg-slate-900/95";
       const icon = type === "error" ? "fa-circle-exclamation" : type === "success" ? "fa-check" : "fa-spinner fa-spin";
-      el.className = `fixed bottom-4 right-4 z-50 px-4 py-2.5 rounded-lg text-xs font-semibold text-white ${bg} shadow-lg flex items-center gap-2 no-print`;
+      el.className = `fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 px-3.5 py-2 rounded-lg text-xs font-semibold text-white ${bg} shadow-xl flex items-center gap-2 whitespace-nowrap pointer-events-none no-print`;
       el.innerHTML = `<i class="fa-solid ${icon}"></i><span>${esc(text)}</span>`;
       el.classList.remove("hidden");
       if (type !== "loading") {
-        toastTimer = setTimeout(() => el.classList.add("hidden"), 2500);
+        toastTimer = setTimeout(() => el.classList.add("hidden"), type === "error" ? 2200 : 1200);
       }
     }
 
@@ -417,6 +418,7 @@
         guru: Array.isArray(r.guru) ? r.guru : [],
         komite: Array.isArray(r.komite) ? r.komite : [],
         statusProposal: Array.isArray(r.statusProposal) && r.statusProposal.length ? r.statusProposal : DEFAULT_REFS.statusProposal,
+        tahun: Array.isArray(r.tahun) && r.tahun.length ? r.tahun : DEFAULT_REFS.tahun,
       };
     }
 
@@ -1069,7 +1071,9 @@
               </div>
               <div>
                 <label class="font-semibold text-slate-700 block mb-1">Tahun</label>
-                <input id="kTahun" type="number" value="${esc(existing ? existing.Tahun : (STATE.tahun === "ALL" ? "2026" : STATE.tahun))}" class="w-full h-9 px-3 border border-slate-300 rounded-lg" />
+                <select id="kTahun" class="w-full h-9 px-3 border border-slate-300 rounded-lg bg-white">
+                  ${buildSelectOptions(STATE.refs.tahun, existing ? existing.Tahun : (STATE.tahun && STATE.tahun !== "ALL" && STATE.tahun !== "2026" ? STATE.tahun : "2027"))}
+                </select>
               </div>
             </div>
             <div>
