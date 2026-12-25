@@ -40,11 +40,50 @@
 <script src="/_aistudio-iframe.js?v=b4dec409"></script></head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
 
+  <!-- LOGIN SCREEN -->
+  <div id="loginScreen" class="min-h-screen bg-white flex items-center justify-center p-4 no-print">
+    <div class="w-full max-w-sm bg-[#1e293b] border-[1.5px] border-blue-500/70 shadow-lg rounded-xl p-6">
+      <div class="text-center">
+        <img src="https://i.postimg.cc/R0d9GyBn/logo-sikl.png" alt="Logo Sekolah Indonesia Kuala Lumpur" class="h-12 w-auto mx-auto object-contain mb-3" />
+        <h1 class="text-base font-bold text-white leading-snug">Dana Dukungan Kegiatan Sekolah (DDKS)</h1>
+        <p class="text-xs text-slate-300 mt-1">Sekolah Indonesia Kuala Lumpur</p>
+      </div>
+      <div class="border-t border-slate-700/80 my-5"></div>
+      <form id="loginForm" onsubmit="handleLoginSubmit(event)" class="space-y-3.5 text-xs">
+        <div>
+          <label for="loginUsername" class="block font-semibold text-slate-200 mb-1">Username</label>
+          <select id="loginUsername" class="w-full h-9 px-3 rounded-lg border border-slate-600 bg-slate-800 text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="admin" class="bg-slate-800 text-white">admin</option>
+            <option value="komite" class="bg-slate-800 text-white">komite</option>
+            <option value="sikl" class="bg-slate-800 text-white">sikl</option>
+          </select>
+        </div>
+        <div>
+          <label for="loginPassword" class="block font-semibold text-slate-200 mb-1">Password</label>
+          <div class="relative">
+            <input id="loginPassword" type="password" placeholder="Masukkan password" autocomplete="current-password" class="w-full h-9 pl-3 pr-9 rounded-lg border border-slate-600 bg-slate-800 text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <button type="button" onclick="toggleLoginPassword()" aria-label="Tampilkan atau sembunyikan password" class="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-white">
+              <i id="loginPassIcon" class="fa-regular fa-eye"></i>
+            </button>
+          </div>
+        </div>
+        <div id="loginError" class="hidden flex items-start gap-2 px-3 py-2 rounded-lg bg-rose-950/80 border border-rose-500/60 text-rose-200 text-[11px]">
+          <i class="fa-solid fa-circle-exclamation shrink-0 mt-0.5"></i>
+          <span id="loginErrorText"></span>
+        </div>
+        <button id="loginSubmitBtn" type="submit" class="w-full h-9 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold flex items-center justify-center gap-2 transition-colors disabled:opacity-60">
+          <i class="fa-solid fa-right-to-bracket"></i>
+          <span id="loginSubmitText">Masuk</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
   <!-- MOBILE BACKDROP -->
   <div id="sidebarBackdrop" class="fixed inset-0 bg-slate-900/50 z-30 hidden lg:hidden no-print" onclick="toggleSidebar(false)"></div>
 
   <!-- SIDEBAR -->
-  <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-64 bg-[#1e293b] text-slate-200 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 no-print">
+  <aside id="sidebar" class="hidden fixed inset-y-0 left-0 z-40 w-64 bg-[#1e293b] text-slate-200 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 no-print">
     <div class="h-16 px-5 flex items-center justify-between border-b border-slate-700/70 shrink-0">
       <div class="flex items-center gap-3 min-w-0">
         <div class="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center shrink-0">
@@ -102,7 +141,7 @@
   </aside>
 
   <!-- MAIN WRAPPER -->
-  <div id="mainWrap" class="lg:ml-64 min-h-screen flex flex-col">
+  <div id="mainWrap" class="hidden lg:ml-64 min-h-screen flex flex-col">
     <header class="sticky top-0 z-20 bg-white border-b border-slate-200 px-3 py-2.5 md:py-0 md:h-16 lg:px-6 flex flex-wrap md:flex-nowrap items-center justify-between gap-2 md:gap-3 no-print">
       <div class="order-1 flex items-center gap-2.5 min-w-0 flex-1">
         <button onclick="toggleSidebar(true)" aria-label="Buka menu" class="lg:hidden h-9 w-9 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 flex items-center justify-center shrink-0">
@@ -119,6 +158,11 @@
         <button id="lockBtn" onclick="openAdminLockModal()" class="h-9 px-2.5 sm:px-3.5 rounded-lg border text-xs font-semibold flex items-center gap-1.5 sm:gap-2 transition-colors whitespace-nowrap shrink-0">
           <i id="lockIcon" class="fa-solid fa-lock"></i>
           <span id="lockText">Edit Off</span>
+        </button>
+
+        <button id="logoutBtn" onclick="logoutUser()" title="Keluar" class="h-9 px-2.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-rose-600 text-xs font-semibold flex items-center gap-1.5 shrink-0 transition-colors">
+          <i class="fa-solid fa-right-from-bracket"></i>
+          <span class="hidden sm:inline">Keluar</span>
         </button>
       </div>
 
@@ -195,7 +239,12 @@
       tahun: ["2027", "2028", "2029"],
     };
 
+    const AUTH_SESSION_KEY = "rab_ddks_auth_v1";
+    const DEFAULT_USERNAMES = ["admin", "komite", "sikl"];
+
     const STATE = {
+      authUser: null,
+      usernames: [...DEFAULT_USERNAMES],
       route: "dashboard",
       selectedPeriodeId: "ALL",
       tahun: "ALL",
@@ -513,6 +562,10 @@
         if (!json.ok) throw new Error(json.error || "Gagal memuat data.");
 
         STATE.access = json.access || { username: "admin", statusAksesEdit: "TERKUNCI", keterangan: "" };
+        if (Array.isArray(json.usernames) && json.usernames.length > 0) {
+          STATE.usernames = json.usernames.map((u) => String(u).trim()).filter(Boolean);
+          renderLoginUsernames();
+        }
         STATE.refs = mergeRefs(json.refs);
         STATE.pendapatan = json.pendapatan || [];
         STATE.kegiatan = json.kegiatan || [];
@@ -660,6 +713,8 @@
       document.getElementById("printSchoolName").textContent = getSetting("Nama_Sekolah", "Aplikasi RAB DDKS");
       document.getElementById("printKepsek").textContent = getSetting("Kepala_Sekolah", "Kepala Sekolah");
       document.getElementById("printBendahara").textContent = getSetting("Bendahara", "Bendahara");
+      const logoutBtn = document.getElementById("logoutBtn");
+      if (logoutBtn) logoutBtn.title = STATE.authUser ? "Keluar (" + STATE.authUser.username + ")" : "Keluar";
     }
 
     function openConfigHint() {
@@ -2020,9 +2075,159 @@
       catch (err) { STATE.periode = prev; renderGlobalPeriodeSelect(); render(); showToast("Gagal menghapus", "error"); }
     }
 
-    renderSidebarBidang();
-    renderGlobalPeriodeSelect();
-    loadAllData(false);
+    // ========================================================================
+    // 7. LOGIN & SESSION MANAGEMENT
+    // ========================================================================
+    function renderLoginUsernames() {
+      const sel = document.getElementById("loginUsername");
+      if (!sel) return;
+      const current = sel.value;
+      const list = STATE.usernames.length > 0 ? STATE.usernames : DEFAULT_USERNAMES;
+      sel.innerHTML = list.map((u) => `<option value="${esc(u)}" class="bg-slate-800 text-white">${esc(u)}</option>`).join("");
+      if (current && list.includes(current)) sel.value = current;
+    }
+
+    function toggleLoginPassword() {
+      const inp = document.getElementById("loginPassword");
+      const icon = document.getElementById("loginPassIcon");
+      if (!inp || !icon) return;
+      const show = inp.type === "password";
+      inp.type = show ? "text" : "password";
+      icon.className = show ? "fa-regular fa-eye-slash" : "fa-regular fa-eye";
+    }
+
+    function setLoginError(msg) {
+      const box = document.getElementById("loginError");
+      const txt = document.getElementById("loginErrorText");
+      if (!box || !txt) return;
+      if (msg) {
+        txt.textContent = msg;
+        box.classList.remove("hidden");
+      } else {
+        txt.textContent = "";
+        box.classList.add("hidden");
+      }
+    }
+
+    function showAppShell(loggedIn) {
+      document.getElementById("loginScreen").classList.toggle("hidden", loggedIn);
+      document.getElementById("sidebar").classList.toggle("hidden", !loggedIn);
+      document.getElementById("mainWrap").classList.toggle("hidden", !loggedIn);
+      if (!loggedIn) {
+        toggleSidebar(false);
+        const pass = document.getElementById("loginPassword");
+        if (pass) pass.value = "";
+        setLoginError("");
+      }
+    }
+
+    async function fetchUsernamesFromGas() {
+      if (!isGasConfigured()) return;
+      try {
+        const url = GAS_WEB_APP_URL + (GAS_WEB_APP_URL.includes("?") ? "&" : "?") + "action=getUsernames&_t=" + Date.now();
+        const res = await fetch(url, { method: "GET" });
+        const json = await res.json();
+        if (json && json.ok && Array.isArray(json.usernames) && json.usernames.length > 0) {
+          STATE.usernames = json.usernames.map((u) => String(u).trim()).filter(Boolean);
+          renderLoginUsernames();
+        }
+      } catch (e) {
+        // Pakai daftar default jika Code.gs live belum di-deploy ulang
+      }
+    }
+
+    async function handleLoginSubmit(e) {
+      e.preventDefault();
+      setLoginError("");
+      const username = String(document.getElementById("loginUsername").value || "").trim();
+      const password = String(document.getElementById("loginPassword").value || "");
+      if (!username) return setLoginError("Pilih username terlebih dahulu.");
+      if (!password) return setLoginError("Password wajib diisi.");
+
+      const btn = document.getElementById("loginSubmitBtn");
+      const txt = document.getElementById("loginSubmitText");
+      btn.disabled = true;
+      txt.textContent = "Memverifikasi...";
+
+      try {
+        if (!isGasConfigured()) {
+          if (username === "admin" && password === "admin123") {
+            STATE.authUser = { username };
+            sessionStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(STATE.authUser));
+            showAppShell(true);
+            loadAllData(false);
+            return;
+          }
+          setLoginError("Mode demo lokal: gunakan admin / admin123.");
+          return;
+        }
+
+        let res = await fetch(GAS_WEB_APP_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "login", username, password }),
+        });
+        let json = await res.json();
+
+        // Kompatibilitas mundur jika Code.gs live belum memiliki action 'login'
+        if (!json.ok && String(json.error || "").toLowerCase().includes("tidak dikenal")) {
+          const fbRes = await fetch(GAS_WEB_APP_URL, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ action: "verifyAdmin", username, password }),
+          });
+          json = await fbRes.json();
+        }
+
+        if (!json.ok) {
+          setLoginError(json.error || "Username atau password salah.");
+          return;
+        }
+
+        if (json.access) STATE.access = json.access;
+        if (Array.isArray(json.usernames) && json.usernames.length > 0) {
+          STATE.usernames = json.usernames.map((u) => String(u).trim()).filter(Boolean);
+        }
+        STATE.authUser = { username };
+        sessionStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(STATE.authUser));
+        showAppShell(true);
+        loadAllData(false);
+      } catch (err) {
+        setLoginError(err && err.message ? err.message : "Gagal menghubungi server.");
+      } finally {
+        btn.disabled = false;
+        txt.textContent = "Masuk";
+      }
+    }
+
+    function logoutUser() {
+      STATE.authUser = null;
+      sessionStorage.removeItem(AUTH_SESSION_KEY);
+      renderLoginUsernames();
+      showAppShell(false);
+    }
+
+    function initApp() {
+      renderSidebarBidang();
+      renderGlobalPeriodeSelect();
+      renderLoginUsernames();
+      try {
+        const saved = sessionStorage.getItem(AUTH_SESSION_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && parsed.username) {
+            STATE.authUser = parsed;
+            showAppShell(true);
+            loadAllData(false);
+            return;
+          }
+        }
+      } catch (e) {}
+      showAppShell(false);
+      fetchUsernamesFromGas();
+    }
+
+    initApp();
   </script>
 </body>
 </html>
