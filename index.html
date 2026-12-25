@@ -78,15 +78,15 @@
         <div class="space-y-0.5">
           <button data-nav="periode" onclick="navigate('periode')" class="nav-item w-full flex items-center justify-start text-left gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap">
             <i class="fa-solid fa-calendar-days w-3.5 text-center shrink-0"></i>
-            <span class="truncate">Periode &amp; TP</span>
+            <span class="truncate">Periode dan TP</span>
           </button>
           <button data-nav="proposal" onclick="navigate('proposal')" class="nav-item w-full flex items-center justify-start text-left gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap">
             <i class="fa-solid fa-file-signature w-3.5 text-center shrink-0"></i>
-            <span class="truncate">Proposal &amp; LPJ</span>
+            <span class="truncate">Proposal dan LPJ</span>
           </button>
           <button data-nav="pendapatan" onclick="navigate('pendapatan')" class="nav-item w-full flex items-center justify-start text-left gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap">
             <i class="fa-solid fa-wallet w-3.5 text-center shrink-0"></i>
-            <span class="truncate">Pendapatan &amp; Saldo</span>
+            <span class="truncate">Pendapatan dan Saldo</span>
           </button>
           <button data-nav="rekapitulasi" onclick="navigate('rekapitulasi')" class="nav-item w-full flex items-center justify-start text-left gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap">
             <i class="fa-solid fa-table-list w-3.5 text-center shrink-0"></i>
@@ -103,25 +103,27 @@
 
   <!-- MAIN WRAPPER -->
   <div id="mainWrap" class="lg:ml-64 min-h-screen flex flex-col">
-    <header class="sticky top-0 z-20 h-16 bg-white border-b border-slate-200 px-4 lg:px-6 flex items-center justify-between gap-4 no-print">
-      <div class="flex items-center gap-3 min-w-0">
-        <button onclick="toggleSidebar(true)" class="lg:hidden p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50">
+    <header class="sticky top-0 z-20 bg-white border-b border-slate-200 px-3 py-2.5 md:py-0 md:h-16 lg:px-6 flex flex-wrap md:flex-nowrap items-center justify-between gap-2 md:gap-3 no-print">
+      <div class="order-1 flex items-center gap-2.5 min-w-0 flex-1">
+        <button onclick="toggleSidebar(true)" aria-label="Buka menu" class="lg:hidden h-9 w-9 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 flex items-center justify-center shrink-0">
           <i class="fa-solid fa-bars"></i>
         </button>
-        <h1 id="topTitle" class="text-base lg:text-lg font-bold text-slate-900 truncate">Aplikasi RAB DDKS</h1>
+        <h1 id="topTitle" class="text-sm sm:text-base lg:text-lg font-bold text-slate-900 truncate">RAB DDKS SIKL</h1>
       </div>
 
-      <div class="flex items-center gap-2 lg:gap-3 shrink-0">
-        <select id="globalPeriode" onchange="onGlobalPeriodeChange()" class="h-9 px-3 rounded-lg border border-slate-200 bg-slate-50 text-xs lg:text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 max-w-[260px] sm:max-w-none"></select>
-
-        <button id="refreshBtn" onclick="loadAllData(true)" title="Muat Ulang Data" class="h-9 w-9 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 flex items-center justify-center">
+      <div class="order-2 md:order-3 flex items-center gap-1.5 shrink-0">
+        <button id="refreshBtn" onclick="loadAllData(true)" title="Muat Ulang Data" class="h-9 w-9 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 flex items-center justify-center shrink-0">
           <i class="fa-solid fa-rotate text-xs"></i>
         </button>
 
-        <button id="lockBtn" onclick="openAdminLockModal()" class="h-9 px-3.5 rounded-lg border text-xs font-semibold flex items-center gap-2 transition-colors whitespace-nowrap shrink-0">
+        <button id="lockBtn" onclick="openAdminLockModal()" class="h-9 px-2.5 sm:px-3.5 rounded-lg border text-xs font-semibold flex items-center gap-1.5 sm:gap-2 transition-colors whitespace-nowrap shrink-0">
           <i id="lockIcon" class="fa-solid fa-lock"></i>
           <span id="lockText">TERKUNCI</span>
         </button>
+      </div>
+
+      <div class="order-3 w-full md:order-2 md:w-auto md:max-w-[320px] shrink-0">
+        <select id="globalPeriode" onchange="onGlobalPeriodeChange()" class="w-full h-9 px-3 rounded-lg border border-slate-200 bg-slate-50 text-xs lg:text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
       </div>
     </header>
 
@@ -136,7 +138,7 @@
 
     <div class="print-only p-4 border-b border-slate-300 mb-4">
       <div class="text-lg font-bold" id="printSchoolName">Aplikasi RAB DDKS</div>
-      <div class="text-xs text-slate-600" id="printSubtitle">Laporan Rencana Anggaran Biaya &amp; Realisasi</div>
+      <div class="text-xs text-slate-600" id="printSubtitle">Laporan Rencana Anggaran Biaya dan Realisasi</div>
     </div>
 
     <main id="content" class="flex-1 p-4 lg:p-6 max-w-[1440px] w-full mx-auto"></main>
@@ -241,10 +243,10 @@
         { ID_Kegiatan: "KEG-002", Bidang: "Kesiswaan", Nama_Kegiatan: "KEGIATAN LATIHAN DASAR KEPEMIMPINAN SISWA (LDKS)", Bulan: "Maret", Tahun: "2026", Semester: "1", Keterangan: "Pembinaan OSIS", Total_RAB: 15000, Total_Realisasi: 9800, Saldo: 5200, Status_Kegiatan: "Proses" },
       ],
       rincian: [
-        { ID_Rincian: "RIN-1", ID_Kegiatan: "KEG-001", Uraian_Kebutuhan: "Penggandaan Soal & Lembar Jawaban", Volume: 450, Satuan: "Paket", Harga_Satuan: 15, Jumlah_RAB: 6750, Nominal_Realisasi: 6750 },
+        { ID_Rincian: "RIN-1", ID_Kegiatan: "KEG-001", Uraian_Kebutuhan: "Penggandaan Soal dan Lembar Jawaban", Volume: 450, Satuan: "Paket", Harga_Satuan: 15, Jumlah_RAB: 6750, Nominal_Realisasi: 6750 },
         { ID_Rincian: "RIN-2", ID_Kegiatan: "KEG-001", Uraian_Kebutuhan: "Honor Pengawas Ujian", Volume: 20, Satuan: "Orang/Hari", Harga_Satuan: 150, Jumlah_RAB: 3000, Nominal_Realisasi: 3000 },
-        { ID_Rincian: "RIN-3", ID_Kegiatan: "KEG-001", Uraian_Kebutuhan: "Konsumsi Panitia & Pengawas", Volume: 150, Satuan: "Kotak", Harga_Satuan: 10, Jumlah_RAB: 1500, Nominal_Realisasi: 1500 },
-        { ID_Rincian: "RIN-4", ID_Kegiatan: "KEG-001", Uraian_Kebutuhan: "ATK & Perlengkapan Ujian", Volume: 1, Satuan: "Paket", Harga_Satuan: 1250, Jumlah_RAB: 1250, Nominal_Realisasi: 1250 },
+        { ID_Rincian: "RIN-3", ID_Kegiatan: "KEG-001", Uraian_Kebutuhan: "Konsumsi Panitia dan Pengawas", Volume: 150, Satuan: "Kotak", Harga_Satuan: 10, Jumlah_RAB: 1500, Nominal_Realisasi: 1500 },
+        { ID_Rincian: "RIN-4", ID_Kegiatan: "KEG-001", Uraian_Kebutuhan: "ATK dan Perlengkapan Ujian", Volume: 1, Satuan: "Paket", Harga_Satuan: 1250, Jumlah_RAB: 1250, Nominal_Realisasi: 1250 },
       ],
       proposalLpj: [
         { ID_Dokumen: "DOK-001", ID_Kegiatan: "KEG-001", Bidang: "Kurikulum", Nama_Kegiatan: "PELAKSANAAN UJIAN AKHIR SEMESTER (UAS)", Tanggal_Pengajuan: "2026-04-20", Nominal_Pengajuan: 12500, Guru_Pengaju: "", Link_Proposal: "", Status_Proposal: "Belum Upload", Komite_Penyetuju: "", Tanggal_Approval: "", Link_LPJ: "", Status_LPJ: "Belum Ada", Catatan: "Pencairan tahap I" },
@@ -332,7 +334,7 @@
     function pad2(n) { return String(n).padStart(2, "0"); }
 
     function formatPeriodeLabel(p, includeStatus) {
-      if (!p) return "Semua Tahun Pelajaran & Semester";
+      if (!p) return "Semua Tahun Pelajaran dan Semester";
       const y1 = p.Tanggal_Mulai ? p.Tanggal_Mulai.slice(0, 4) : "";
       const y2 = p.Tanggal_Selesai ? p.Tanggal_Selesai.slice(0, 4) : "";
       const ySpan = y1 && y2 && y1 !== y2 ? `${y1}–${y2}` : (y1 || y2);
@@ -345,7 +347,7 @@
 
     function getActivePeriodeLabel() {
       const sel = STATE.selectedPeriodeId;
-      if (sel === "ALL") return "Semua Tahun Pelajaran & Semester";
+      if (sel === "ALL") return "Semua Tahun Pelajaran dan Semester";
       if (sel.startsWith("TP:")) return `Tahun Pelajaran ${sel.slice(3)} (Semua Semester)`;
       const found = STATE.periode.find((p) => p.ID_Periode === sel);
       return found ? formatPeriodeLabel(found, false) : `Tahun ${STATE.tahun} / Sem ${STATE.semester}`;
@@ -366,9 +368,9 @@
       });
       tps.forEach((tp) => {
         const val = "TP:" + tp;
-        html += `<option value="${esc(val)}" ${STATE.selectedPeriodeId === val ? "selected" : ""}>Semua TP ${esc(tp)} (Sem 1 &amp; 2)</option>`;
+        html += `<option value="${esc(val)}" ${STATE.selectedPeriodeId === val ? "selected" : ""}>Semua TP ${esc(tp)} (Sem 1 dan 2)</option>`;
       });
-      html += `<option value="ALL" ${STATE.selectedPeriodeId === "ALL" ? "selected" : ""}>Semua Tahun Pelajaran &amp; Semester</option>`;
+      html += `<option value="ALL" ${STATE.selectedPeriodeId === "ALL" ? "selected" : ""}>Semua Tahun Pelajaran dan Semester</option>`;
       sel.innerHTML = html;
     }
 
@@ -634,10 +636,10 @@
           : "nav-item w-full flex items-center justify-start text-left gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-700/60 hover:text-white transition-colors whitespace-nowrap";
       });
       const titles = {
-        dashboard: "Dashboard Ringkasan RAB & Realisasi",
-        periode: "Pengaturan Tahun Pelajaran & Semester",
-        proposal: "Proposal & LPJ (Pengajuan Pencairan)",
-        pendapatan: "Pendapatan & Saldo Anggaran",
+        dashboard: "RAB DDKS SIKL",
+        periode: "Pengaturan Tahun Pelajaran dan Semester",
+        proposal: "Proposal dan LPJ (Pengajuan Pencairan)",
+        pendapatan: "Pendapatan dan Saldo Anggaran",
         rekapitulasi: "Rekapitulasi RAB",
         pengaturan: "Pengaturan Aplikasi",
       };
@@ -757,7 +759,7 @@
         <div class="space-y-6">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 class="text-xl font-bold text-slate-900">Ringkasan RAB &amp; Realisasi</h2>
+              <h2 class="text-xl font-bold text-slate-900">Ringkasan RAB dan Realisasi</h2>
               <p class="text-xs text-slate-500 mt-0.5">${esc(getActivePeriodeLabel())} · Mode Baca Saja</p>
             </div>
             <div class="flex items-center gap-2 no-print">
@@ -804,7 +806,7 @@
 
           <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
             <div class="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
-              <h3 class="text-sm font-bold text-slate-900">Daftar Program Kerja &amp; Realisasi Anggaran</h3>
+              <h3 class="text-sm font-bold text-slate-900">Daftar Program Kerja dan Realisasi Anggaran</h3>
               <div class="flex flex-wrap items-center gap-2 no-print">
                 <input value="${esc(STATE.filters.dashSearch)}" oninput="STATE.filters.dashSearch=this.value;renderDashboard(document.getElementById('content'))" placeholder="Cari kegiatan..." class="h-9 px-3 rounded-lg border border-slate-200 text-xs w-48" />
                 <select onchange="STATE.filters.dashBidang=this.value;render()" class="h-9 px-3 rounded-lg border border-slate-200 text-xs bg-white">
@@ -957,7 +959,7 @@
                   ${filtered.length === 0 ? `
                     <tr><td colspan="${editable ? 8 : 7}" class="px-4 py-10 text-center text-slate-500">
                       <div>Belum ada kegiatan pada bidang ${esc(bidangName)} untuk filter periode aktif.</div>
-                      ${STATE.kegiatan.some((item) => item.Bidang === bidangName) ? `<button onclick="showAllPeriods()" class="mt-2.5 px-3 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 font-semibold hover:bg-blue-100">Tampilkan Semua Tahun &amp; Semester</button>` : ""}
+                      ${STATE.kegiatan.some((item) => item.Bidang === bidangName) ? `<button onclick="showAllPeriods()" class="mt-2.5 px-3 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 font-semibold hover:bg-blue-100">Tampilkan Semua Tahun dan Semester</button>` : ""}
                     </td></tr>
                   ` : filtered.map((k, idx) => {
                     const expanded = STATE.expandedIds.has(k.ID_Kegiatan);
@@ -1269,8 +1271,8 @@
         <div class="space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 class="text-xl font-bold text-slate-900">Proposal Pengajuan &amp; Upload LPJ</h2>
-              <p class="text-xs text-slate-500 mt-1">Tahap 1: Upload Proposal (Guru Pengaju dari REF Kolom I). Tahap 2: Persetujuan Komite (REF Kolom K &amp; Status Kolom M) muncul setelah Proposal di-upload.</p>
+              <h2 class="text-xl font-bold text-slate-900">Proposal Pengajuan dan Upload LPJ</h2>
+              <p class="text-xs text-slate-500 mt-1">Tahap 1: Upload Proposal (Guru Pengaju dari REF Kolom I). Tahap 2: Persetujuan Komite (REF Kolom K dan Status Kolom M) muncul setelah Proposal di-upload.</p>
             </div>
             ${editable ? `<button onclick="openProposalModal()" class="h-9 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-2 no-print"><i class="fa-solid fa-plus"></i> Ajukan Proposal</button>` : ""}
           </div>
@@ -1403,7 +1405,7 @@
           };
         },
         showCancelButton: true,
-        confirmButtonText: "Simpan & Upload",
+        confirmButtonText: "Simpan dan Upload",
         cancelButtonText: "Batal",
         confirmButtonColor: "#2563eb",
         preConfirm: async () => {
@@ -1601,7 +1603,7 @@
       el.innerHTML = `
         <div class="space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-3">
-            <div><h2 class="text-xl font-bold text-slate-900">Pendapatan &amp; Saldo</h2><p class="text-xs text-slate-500 mt-1">Total penerimaan periode aktif: <span class="font-mono font-bold text-slate-900">${formatRM(total)}</span></p></div>
+            <div><h2 class="text-xl font-bold text-slate-900">Pendapatan dan Saldo</h2><p class="text-xs text-slate-500 mt-1">Total penerimaan periode aktif: <span class="font-mono font-bold text-slate-900">${formatRM(total)}</span></p></div>
             ${editable ? `<button onclick="openPendapatanModal()" class="h-9 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-2 no-print"><i class="fa-solid fa-plus"></i> Tambah Pendapatan</button>` : ""}
           </div>
           <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
@@ -1769,7 +1771,7 @@
       el.innerHTML = `
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div class="lg:col-span-2 bg-white border border-slate-200 rounded-xl p-6 space-y-4">
-            <h2 class="text-lg font-bold text-slate-900">Identitas Sekolah &amp; Google Drive</h2>
+            <h2 class="text-lg font-bold text-slate-900">Identitas Sekolah dan Google Drive</h2>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
               <div><label class="font-semibold block mb-1">Nama Sekolah</label><input id="setSekolah" ${editable ? "" : "disabled"} value="${esc(getSetting("Nama_Sekolah", ""))}" class="w-full h-10 px-3 border border-slate-300 rounded-lg disabled:bg-slate-100" /></div>
               <div><label class="font-semibold block mb-1">Kepala Sekolah</label><input id="setKepsek" ${editable ? "" : "disabled"} value="${esc(getSetting("Kepala_Sekolah", ""))}" class="w-full h-10 px-3 border border-slate-300 rounded-lg disabled:bg-slate-100" /></div>
@@ -1833,7 +1835,7 @@
         <div class="space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 class="text-xl font-bold text-slate-900">Tahun Pelajaran &amp; Semester</h2>
+              <h2 class="text-xl font-bold text-slate-900">Tahun Pelajaran dan Semester</h2>
               <p class="text-xs text-slate-500 mt-1">Tersimpan di sheet khusus <b>DB_PERIODE</b> untuk mengatur rentang tanggal, status aktif, dan label semester.</p>
             </div>
             ${editable ? `<button onclick="openPeriodeModal()" class="h-9 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-2 no-print"><i class="fa-solid fa-plus"></i> Tambah Periode / TP</button>` : ""}
