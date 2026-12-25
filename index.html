@@ -630,8 +630,8 @@
       document.querySelectorAll(".nav-item").forEach((btn) => {
         const active = btn.getAttribute("data-nav") === STATE.route;
         btn.className = active
-          ? "nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-semibold bg-blue-600 text-white transition-colors whitespace-nowrap"
-          : "nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-700/60 hover:text-white transition-colors whitespace-nowrap";
+          ? "nav-item w-full flex items-center justify-start text-left gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white transition-colors whitespace-nowrap"
+          : "nav-item w-full flex items-center justify-start text-left gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-700/60 hover:text-white transition-colors whitespace-nowrap";
       });
       const titles = {
         dashboard: "Dashboard Ringkasan RAB & Realisasi",
