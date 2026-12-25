@@ -171,11 +171,11 @@
     const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxF3VLr0JNufK1NYIm2GhdFslU9sk8EuLBM6KHjRLDPcBQHEodE8YaVu4SCEDOE-HWhQA/exec";
 
     const BIDANG_META = [
-      { key: "Kurikulum", color: "#3B82F6", icon: "fa-book-open" },
-      { key: "Kesiswaan", color: "#10B981", icon: "fa-users" },
-      { key: "Sarpras", color: "#F59E0B", icon: "fa-building" },
-      { key: "Humas", color: "#8B5CF6", icon: "fa-bullhorn" },
-      { key: "Lainnya", color: "#64748B", icon: "fa-folder-open" },
+      { key: "Kurikulum", color: "#3B82F6", icon: "fa-book-open", borderCls: "border-blue-400", hoverBorderCls: "hover:border-blue-600" },
+      { key: "Kesiswaan", color: "#10B981", icon: "fa-users", borderCls: "border-emerald-400", hoverBorderCls: "hover:border-emerald-600" },
+      { key: "Sarpras", color: "#F59E0B", icon: "fa-building", borderCls: "border-amber-400", hoverBorderCls: "hover:border-amber-600" },
+      { key: "Humas", color: "#8B5CF6", icon: "fa-bullhorn", borderCls: "border-violet-400", hoverBorderCls: "hover:border-violet-600" },
+      { key: "Lainnya", color: "#64748B", icon: "fa-folder-open", borderCls: "border-slate-400", hoverBorderCls: "hover:border-slate-600" },
     ];
 
     const BULAN_LIST = [
@@ -737,11 +737,11 @@
       const totalDana = Math.max(kpi.saldoLalu + kpi.pendapatanSem, 1);
 
       const kpiCards = [
-        { label: "Saldo Tahun Lalu", val: kpi.saldoLalu, pct: Math.min(100, (kpi.saldoLalu / totalDana) * 100), color: "#3B82F6" },
-        { label: "Pendapatan Semester Ini", val: kpi.pendapatanSem, pct: Math.min(100, (kpi.pendapatanSem / totalDana) * 100), color: "#10B981" },
-        { label: "Total Rencana RAB", val: kpi.totalRab, pct: Math.min(100, (kpi.totalRab / totalDana) * 100), color: "#6366F1" },
-        { label: "Total Realisasi", val: kpi.totalRealisasi, pct: Math.min(100, kpi.totalRab > 0 ? (kpi.totalRealisasi / kpi.totalRab) * 100 : 0), color: "#F59E0B" },
-        { label: "Anggaran Tersedia", val: kpi.anggaranTersedia, pct: Math.max(0, Math.min(100, (kpi.anggaranTersedia / totalDana) * 100)), color: "#16A34A" },
+        { label: "Saldo Tahun Lalu", val: kpi.saldoLalu, pct: Math.min(100, (kpi.saldoLalu / totalDana) * 100), color: "#3B82F6", borderCls: "border-blue-400" },
+        { label: "Pendapatan Semester Ini", val: kpi.pendapatanSem, pct: Math.min(100, (kpi.pendapatanSem / totalDana) * 100), color: "#10B981", borderCls: "border-emerald-400" },
+        { label: "Total Rencana RAB", val: kpi.totalRab, pct: Math.min(100, (kpi.totalRab / totalDana) * 100), color: "#6366F1", borderCls: "border-indigo-400" },
+        { label: "Total Realisasi", val: kpi.totalRealisasi, pct: Math.min(100, kpi.totalRab > 0 ? (kpi.totalRealisasi / kpi.totalRab) * 100 : 0), color: "#F59E0B", borderCls: "border-amber-400" },
+        { label: "Anggaran Tersedia", val: kpi.anggaranTersedia, pct: Math.max(0, Math.min(100, (kpi.anggaranTersedia / totalDana) * 100)), color: "#16A34A", borderCls: "border-green-500" },
       ];
 
       const bidangCards = BIDANG_META.map((b) => {
@@ -774,7 +774,7 @@
 
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
             ${kpiCards.map((c) => `
-              <div class="bg-white border border-slate-200 rounded-xl p-4">
+              <div class="bg-white border-[1.5px] ${c.borderCls} shadow-sm rounded-xl p-4">
                 <div class="text-xs font-medium text-slate-500">${esc(c.label)}</div>
                 <div class="mt-1.5 text-lg font-bold text-slate-900 font-mono tabular-nums">${formatRM(c.val)}</div>
                 <div class="mt-3 h-1.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full rounded-full" style="width:${c.pct.toFixed(1)}%;background:${c.color}"></div></div>
@@ -786,7 +786,7 @@
             <h3 class="text-sm font-bold text-slate-900 mb-3">Ringkasan Anggaran Per Bidang</h3>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
               ${bidangCards.map((b) => `
-                <button onclick="navigate('bidang:${esc(b.key)}')" class="text-left bg-white border border-slate-200 hover:border-slate-300 rounded-xl p-4 transition-colors">
+                <button onclick="navigate('bidang:${esc(b.key)}')" class="text-left bg-white border-[1.5px] ${b.borderCls} ${b.hoverBorderCls} shadow-sm rounded-xl p-4 transition-colors">
                   <div class="flex items-center justify-between gap-2 mb-3">
                     <div class="flex items-center gap-2 min-w-0">
                       <span class="w-7 h-7 rounded-lg flex items-center justify-center text-white shrink-0" style="background:${b.color}"><i class="fa-solid ${b.icon} text-xs"></i></span>
@@ -808,7 +808,7 @@
             </div>
           </div>
 
-          <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div class="bg-white border-[1.5px] border-slate-400 shadow-sm rounded-xl overflow-hidden">
             <div class="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
               <h3 class="text-sm font-bold text-slate-900">Daftar Program Kerja dan Realisasi Anggaran</h3>
               <div class="flex flex-wrap items-center gap-2 no-print">
@@ -856,7 +856,7 @@
                       ${expanded ? `
                         <tr class="bg-slate-50/70">
                           <td colspan="7" class="px-6 py-3">
-                            <div class="border border-slate-200 rounded-lg bg-white overflow-hidden">
+                            <div class="border border-slate-300 rounded-lg bg-white overflow-hidden">
                               <table class="w-full text-[11px]">
                                 <thead class="bg-slate-50 border-b border-slate-200 text-slate-500">
                                   <tr>
@@ -916,6 +916,7 @@
       const totalRab = allBidang.reduce((s, k) => s + Number(k.Total_RAB || 0), 0);
       const totalReal = allBidang.reduce((s, k) => s + Number(k.Total_Realisasi || 0), 0);
       const editable = isEditable();
+      const bMeta = getBidangMeta(bidangName);
 
       el.innerHTML = `
         <div class="space-y-5">
@@ -929,7 +930,7 @@
             ${editable ? `<button onclick="openKegiatanModal('${esc(bidangName)}')" class="h-9 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-2 whitespace-nowrap no-print"><i class="fa-solid fa-plus"></i> Tambah Kegiatan</button>` : ""}
           </div>
 
-          <div class="bg-white border border-slate-200 rounded-xl p-3 flex flex-wrap items-center gap-2 no-print">
+          <div class="bg-white border-[1.5px] ${bMeta.borderCls} shadow-sm rounded-xl p-3 flex flex-wrap items-center gap-2 no-print">
             <input value="${esc(STATE.filters.bidangSearch)}" oninput="STATE.filters.bidangSearch=this.value;renderBidang(document.getElementById('content'),'${esc(bidangName)}')" placeholder="Cari nama kegiatan..." class="h-9 px-3 rounded-lg border border-slate-200 text-xs flex-1 min-w-[180px]" />
             <select onchange="STATE.filters.bidangBulan=this.value;render()" class="h-9 px-3 rounded-lg border border-slate-200 text-xs bg-white">
               <option value="ALL">Semua Bulan</option>
@@ -944,7 +945,7 @@
             </select>
           </div>
 
-          <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div class="bg-white border-[1.5px] ${bMeta.borderCls} shadow-sm rounded-xl overflow-hidden">
             <div class="overflow-x-auto">
               <table class="w-full text-xs">
                 <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
@@ -993,7 +994,7 @@
                       ${expanded ? `
                         <tr class="bg-slate-50/70">
                           <td colspan="${editable ? 8 : 7}" class="px-6 py-3">
-                            <div class="border border-slate-200 rounded-lg bg-white overflow-hidden">
+                            <div class="border border-slate-300 rounded-lg bg-white overflow-hidden">
                               <table class="w-full text-[11px]">
                                 <thead class="bg-slate-50 border-b border-slate-200 text-slate-500">
                                   <tr>
@@ -1283,7 +1284,7 @@
             ${editable ? `<button onclick="openProposalModal()" class="h-9 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-2 no-print"><i class="fa-solid fa-plus"></i> Ajukan Proposal</button>` : ""}
           </div>
 
-          <div class="bg-white border border-slate-200 rounded-xl p-3 flex flex-wrap items-center gap-2 no-print">
+          <div class="bg-white border-[1.5px] border-indigo-400 shadow-sm rounded-xl p-3 flex flex-wrap items-center gap-2 no-print">
             <input value="${esc(STATE.filters.propSearch)}" oninput="STATE.filters.propSearch=this.value;renderProposalLpj(document.getElementById('content'))" placeholder="Cari nama kegiatan, guru pengaju, atau komite..." class="h-9 px-3 rounded-lg border border-slate-200 text-xs flex-1 min-w-[200px]" />
             <select onchange="STATE.filters.propBidang=this.value;render()" class="h-9 px-3 rounded-lg border border-slate-200 text-xs bg-white">
               <option value="ALL">Semua Bidang</option>
@@ -1291,7 +1292,7 @@
             </select>
           </div>
 
-          <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div class="bg-white border-[1.5px] border-indigo-400 shadow-sm rounded-xl overflow-hidden">
             <div class="overflow-x-auto">
               <table class="w-full text-xs">
                 <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
@@ -1612,7 +1613,7 @@
             <div><h2 class="text-xl font-bold text-slate-900">Pendapatan dan Saldo</h2><p class="text-xs text-slate-500 mt-1">Total penerimaan periode aktif: <span class="font-mono font-bold text-slate-900">${formatRM(total)}</span></p></div>
             ${editable ? `<button onclick="openPendapatanModal()" class="h-9 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-2 no-print"><i class="fa-solid fa-plus"></i> Tambah Pendapatan</button>` : ""}
           </div>
-          <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div class="bg-white border-[1.5px] border-emerald-400 shadow-sm rounded-xl overflow-hidden">
             <div class="overflow-x-auto">
               <table class="w-full text-xs">
                 <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
@@ -1755,7 +1756,7 @@
               <button onclick="window.print()" class="h-9 px-3.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold flex items-center gap-2"><i class="fa-solid fa-print text-slate-600"></i> Print / PDF</button>
             </div>
           </div>
-          <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div class="bg-white border-[1.5px] border-slate-400 shadow-sm rounded-xl overflow-hidden">
             <div class="overflow-x-auto w-full">
               <table class="w-full min-w-[580px] text-sm whitespace-nowrap">
                 <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs">
@@ -1778,7 +1779,7 @@
       const editable = isEditable();
       el.innerHTML = `
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div class="lg:col-span-2 bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+          <div class="lg:col-span-2 bg-white border-[1.5px] border-blue-400 shadow-sm rounded-xl p-6 space-y-4">
             <h2 class="text-lg font-bold text-slate-900">Identitas Sekolah</h2>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
               <div><label class="font-semibold block mb-1">Nama Sekolah</label><input id="setSekolah" ${editable ? "" : "disabled"} value="${esc(getSetting("Nama_Sekolah", ""))}" class="w-full h-10 px-3 border border-slate-300 rounded-lg disabled:bg-slate-100" /></div>
@@ -1788,7 +1789,7 @@
             </div>
             ${editable ? `<button onclick="savePengaturanForm()" class="h-10 px-5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">Simpan Pengaturan</button>` : `<p class="text-xs text-slate-500">Buka kunci akses edit terlebih dahulu untuk mengubah pengaturan.</p>`}
           </div>
-          <div class="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+          <div class="bg-white border-[1.5px] ${editable ? "border-emerald-400" : "border-rose-400"} shadow-sm rounded-xl p-6 space-y-4">
             <h2 class="text-lg font-bold text-slate-900">Kontrol Akses Edit</h2>
             <div class="p-4 rounded-xl border ${editable ? "bg-emerald-50 border-emerald-200 text-emerald-800" : "bg-rose-50 border-rose-200 text-rose-800"} flex items-center gap-3">
               <i class="fa-solid ${editable ? "fa-lock-open" : "fa-lock"} text-xl"></i>
@@ -1848,7 +1849,7 @@
             </div>
             ${editable ? `<button onclick="openPeriodeModal()" class="h-9 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-2 no-print"><i class="fa-solid fa-plus"></i> Tambah Periode / TP</button>` : ""}
           </div>
-          <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div class="bg-white border-[1.5px] border-blue-400 shadow-sm rounded-xl overflow-hidden">
             <div class="overflow-x-auto">
               <table class="w-full text-xs">
                 <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
