@@ -352,8 +352,109 @@
       return BIDANG_META.find((b) => b.key === bidang) || BIDANG_META[4];
     }
 
+    const BULAN_ALIAS_MAP = {
+      jan: "Januari", januari: "Januari",
+      feb: "Februari", februari: "Februari",
+      mar: "Maret", maret: "Maret",
+      apr: "April", april: "April",
+      mei: "Mei", may: "Mei",
+      jun: "Juni", juni: "Juni",
+      jul: "Juli", juli: "Juli",
+      agu: "Agustus", agt: "Agustus", aug: "Agustus", agustus: "Agustus",
+      sep: "September", sept: "September", september: "September",
+      okt: "Oktober", oct: "Oktober", oktober: "Oktober",
+      nov: "November", november: "November",
+      des: "Desember", dec: "Desember", desember: "Desember",
+    };
+
+    function resolveBulanName(token) {
+      const clean = String(token || "").trim().toLowerCase().replace(/[^a-z]/g, "");
+      if (!clean) return null;
+      if (BULAN_ALIAS_MAP[clean]) return BULAN_ALIAS_MAP[clean];
+      if (clean.length >= 3 && BULAN_ALIAS_MAP[clean.slice(0, 3)]) return BULAN_ALIAS_MAP[clean.slice(0, 3)];
+      return null;
+    }
+
+    function parseBulanList(raw) {
+      const text = String(raw || "").trim();
+      if (!text) return [];
+      const found = [];
+      const addUnique = (name) => { if (!found.includes(name)) found.push(name); };
+      const rangeParts = text.split(/\s*(?:s\/d|s\.d\.|–|—|-)\s*/i);
+      if (rangeParts.length === 2 && !text.includes(",")) {
+        const bStart = resolveBulanName(rangeParts[0]);
+        const bEnd = resolveBulanName(rangeParts[1]);
+        if (bStart && bEnd) {
+          const i1 = BULAN_LIST.indexOf(bStart);
+          const i2 = BULAN_LIST.indexOf(bEnd);
+          if (i1 !== -1 && i2 !== -1) {
+            if (i1 <= i2) { for (let i = i1; i <= i2; i++) addUnique(BULAN_LIST[i]); }
+            else { for (let i = i1; i < 12; i++) addUnique(BULAN_LIST[i]); for (let i = 0; i <= i2; i++) addUnique(BULAN_LIST[i]); }
+            return found;
+          }
+        }
+      }
+      text.split(/[,;&\/]+|\bdan\b/i).forEach((tok) => {
+        const r = resolveBulanName(tok);
+        if (r) addUnique(r);
+      });
+      return found;
+    }
+
+    function sortBulanChronologically(months) {
+      return [...months].sort((a, b) => BULAN_LIST.indexOf(a) - BULAN_LIST.indexOf(b));
+    }
+
+    function formatBulanCompact(raw) {
+      const list = parseBulanList(raw);
+      if (list.length === 0) return String(raw || "").trim();
+      if (list.length === 1) return list[0];
+      const indices = list.map((b) => BULAN_LIST.indexOf(b)).filter((i) => i !== -1);
+      if (indices.length !== list.length) return list.join(", ");
+      const isContiguous = indices.every((v, i) => i === 0 || (indices[i - 1] + 1) % 12 === v);
+      if (isContiguous && list.length >= 3) return `${list[0].slice(0, 3)}–${list[list.length - 1].slice(0, 3)}`;
+      if (list.length === 2) return list.map((b) => b.slice(0, 3)).join(", ");
+      const sorted = [...indices].sort((a, b) => a - b);
+      const groups = [];
+      let start = sorted[0], prev = sorted[0];
+      for (let i = 1; i <= sorted.length; i++) {
+        const cur = sorted[i];
+        if (cur === prev + 1) { prev = cur; continue; }
+        if (prev - start >= 2) groups.push(`${BULAN_LIST[start].slice(0, 3)}–${BULAN_LIST[prev].slice(0, 3)}`);
+        else if (prev > start) { groups.push(BULAN_LIST[start].slice(0, 3)); groups.push(BULAN_LIST[prev].slice(0, 3)); }
+        else groups.push(BULAN_LIST[start].slice(0, 3));
+        start = cur; prev = cur;
+      }
+      return groups.join(", ");
+    }
+
+    function getKegiatanYearMonths(bulanRaw, tahunRaw) {
+      const months = parseBulanList(bulanRaw);
+      const tStr = String(tahunRaw || "").trim();
+      const spanMatch = tStr.match(/^(\d{4})\s*[\/\-–]\s*(\d{4})$/);
+      if (spanMatch) {
+        const y1 = spanMatch[1], y2 = spanMatch[2];
+        if (months.length === 0) return [`${y1}-07`, `${y2}-01`];
+        return months.map((b) => {
+          const mIdx = BULAN_LIST.indexOf(b);
+          const yr = mIdx >= 6 ? y1 : y2; // Juli-Des -> tahun pertama, Jan-Jun -> tahun kedua
+          return `${yr}-${pad2(mIdx + 1)}`;
+        });
+      }
+      const yMatch = tStr.match(/\d{4}/);
+      const y = yMatch ? yMatch[0] : "";
+      if (!y || months.length === 0) return [];
+      return months.map((b) => `${y}-${pad2(BULAN_LIST.indexOf(b) + 1)}`);
+    }
+
     function getSemesterFromBulan(bulan) {
-      return ["Januari", "Februari", "Maret", "April", "Mei", "Juni"].includes(bulan) ? "1" : "2";
+      const sem1 = ["Januari", "Februari", "Maret", "April", "Mei", "Juni"];
+      const list = parseBulanList(bulan);
+      if (list.length === 0) return sem1.includes(bulan) ? "1" : "2";
+      const has1 = list.some((b) => sem1.includes(b));
+      const has2 = list.some((b) => !sem1.includes(b));
+      if (has1 && has2) return "1,2";
+      return has1 ? "1" : "2";
     }
 
     function recomputeKegiatanLocal(k) {
@@ -433,11 +534,16 @@
     }
 
     function kegiatanMatchesPeriode(k, p) {
-      const mIdx = BULAN_LIST.indexOf(String(k.Bulan || "").trim());
-      if (mIdx !== -1 && k.Tahun && p.Tanggal_Mulai && p.Tanggal_Selesai) {
-        return matchesPeriodeDate(`${String(k.Tahun).trim()}-${pad2(mIdx + 1)}`, p);
+      const yms = getKegiatanYearMonths(k.Bulan, k.Tahun);
+      if (yms.length > 0 && p.Tanggal_Mulai && p.Tanggal_Selesai) {
+        return yms.some((ym) => matchesPeriodeDate(ym, p));
       }
-      return String(k.Tahun) === String((p.Tanggal_Mulai || "").slice(0, 4)) && String(k.Semester) === String(p.Semester);
+      const tahunStr = String(k.Tahun || "");
+      const pYear = String((p.Tanggal_Mulai || "").slice(0, 4));
+      const semStr = String(k.Semester || "");
+      const pSem = String(p.Semester || "");
+      const semMatch = semStr === pSem || semStr.split(",").map((s) => s.trim()).includes(pSem);
+      return tahunStr.includes(pYear) && semMatch;
     }
 
     function normalizeSemToken(v) {
@@ -488,23 +594,20 @@
     }
 
     function syncPeriodToItem(tahun, bulanOrSemester, isBulan) {
-      const t = String(tahun || "").trim();
-      let ym = "";
-      if (isBulan) {
-        const mIdx = BULAN_LIST.indexOf(String(bulanOrSemester || "").trim());
-        if (mIdx !== -1 && t) ym = `${t}-${pad2(mIdx + 1)}`;
-      }
       if (STATE.selectedPeriodeId === "ALL") return;
-      const cur = getSelectedPeriodeObj();
-      if (cur && ym && matchesPeriodeDate(ym, cur)) return;
-      if (ym) {
-        const match = STATE.periode.find((p) => matchesPeriodeDate(ym, p));
-        if (match) {
-          STATE.selectedPeriodeId = match.ID_Periode;
-          STATE.tahun = t;
-          STATE.semester = match.Semester;
-          renderGlobalPeriodeSelect();
-          return;
+      if (isBulan) {
+        const yms = getKegiatanYearMonths(bulanOrSemester, tahun);
+        const cur = getSelectedPeriodeObj();
+        if (cur && yms.some((ym) => matchesPeriodeDate(ym, cur))) return;
+        if (yms.length > 0) {
+          const match = STATE.periode.find((p) => yms.some((ym) => matchesPeriodeDate(ym, p)));
+          if (match) {
+            STATE.selectedPeriodeId = match.ID_Periode;
+            STATE.tahun = String((match.Tanggal_Mulai || "").slice(0, 4) || tahun);
+            STATE.semester = match.Semester;
+            renderGlobalPeriodeSelect();
+            return;
+          }
         }
       }
       STATE.selectedPeriodeId = "ALL";
@@ -1016,8 +1119,8 @@
       const q = STATE.filters.bidangSearch.trim().toLowerCase();
 
       const filtered = allBidang.filter((k) => {
-        if (STATE.filters.bidangBulan !== "ALL" && k.Bulan !== STATE.filters.bidangBulan) return false;
-        if (STATE.filters.bidangTahun !== "ALL" && String(k.Tahun) !== String(STATE.filters.bidangTahun)) return false;
+        if (STATE.filters.bidangBulan !== "ALL" && !parseBulanList(k.Bulan).includes(STATE.filters.bidangBulan)) return false;
+        if (STATE.filters.bidangTahun !== "ALL" && !String(k.Tahun || "").includes(String(STATE.filters.bidangTahun))) return false;
         if (STATE.filters.bidangStatus !== "ALL" && k.Status_Kegiatan !== STATE.filters.bidangStatus) return false;
         if (q && !k.Nama_Kegiatan.toLowerCase().includes(q) && !String(k.Keterangan || "").toLowerCase().includes(q)) return false;
         return true;
@@ -1086,7 +1189,7 @@
                           <div class="font-semibold text-slate-900 leading-snug">${esc(k.Nama_Kegiatan)}</div>
                           ${k.Keterangan ? `<div class="text-xs text-slate-500 mt-1">${esc(k.Keterangan)}</div>` : ""}
                         </td>
-                        <td class="px-3 py-3 w-px whitespace-nowrap text-slate-700">${esc(k.Bulan)} ${esc(k.Tahun)}</td>
+                        <td class="px-3 py-3 w-px whitespace-nowrap text-slate-700" title="${esc(k.Bulan)} ${esc(k.Tahun)}">${esc(formatBulanCompact(k.Bulan))} ${esc(k.Tahun)}</td>
                         <td class="px-3 py-3 text-right font-mono tabular-nums w-px whitespace-nowrap">${formatRM(k.Total_RAB)}</td>
                         <td class="px-3 py-3 text-right font-mono tabular-nums w-px whitespace-nowrap">${formatRM(k.Total_Realisasi)}</td>
                         <td class="px-3 py-3 text-right font-mono font-semibold tabular-nums w-px whitespace-nowrap">${formatRM(k.Saldo)}</td>
@@ -1158,14 +1261,27 @@
     async function openKegiatanModal(defaultBidang, editId) {
       if (!isEditable()) return;
       const existing = editId ? STATE.kegiatan.find((k) => k.ID_Kegiatan === editId) : null;
+      const defaultSingleBulan = STATE.semester === "2" ? "Juli" : "Januari";
+      const parsedExistingBulan = existing ? parseBulanList(existing.Bulan) : [];
+      const selectedMonths = new Set(parsedExistingBulan.length > 0 ? parsedExistingBulan : [defaultSingleBulan]);
+
+      const rawInitTahun = String(
+        existing ? existing.Tahun : (STATE.tahun && STATE.tahun !== "ALL" && STATE.tahun !== "2026" ? STATE.tahun : "2027")
+      ).trim();
+      const spanInit = rawInitTahun.match(/^(\d{4})\s*[\/\-–]\s*(\d{4})$/);
+      const initStartYear = spanInit ? spanInit[1] : (rawInitTahun || "2027");
+      const initEndYear = spanInit ? spanInit[2] : "";
+
+      const refYears = Array.isArray(STATE.refs.tahun) ? STATE.refs.tahun.filter(Boolean) : ["2027", "2028", "2029"];
+
       const { value: data } = await Swal.fire({
         title: existing ? "Edit Kegiatan" : "Tambah Kegiatan Baru",
-        width: 520,
+        width: 540,
         html: `
           <div class="text-left space-y-3 text-xs">
             <div>
               <label class="font-semibold text-slate-700 block mb-1">Bidang</label>
-              <select id="kBidang" class="w-full h-9 px-3 border border-slate-300 rounded-lg">
+              <select id="kBidang" class="w-full h-9 px-3 border border-slate-300 rounded-lg bg-white">
                 ${BIDANG_META.map((b) => `<option value="${b.key}" ${(existing ? existing.Bidang : defaultBidang) === b.key ? "selected" : ""}>${b.key}</option>`).join("")}
               </select>
             </div>
@@ -1173,19 +1289,32 @@
               <label class="font-semibold text-slate-700 block mb-1">Nama Kegiatan (otomatis HURUF BESAR)</label>
               <input id="kNama" oninput="this.value=this.value.toUpperCase()" value="${esc(existing ? existing.Nama_Kegiatan : "")}" class="w-full h-9 px-3 border border-slate-300 rounded-lg uppercase" placeholder="CONTOH: UJIAN SEKOLAH (US)" />
             </div>
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label class="font-semibold text-slate-700 block mb-1">Bulan</label>
-                <select id="kBulan" class="w-full h-9 px-3 border border-slate-300 rounded-lg">
-                  ${BULAN_LIST.map((b) => `<option value="${b}" ${(existing ? existing.Bulan : (STATE.semester === "2" ? "Juli" : "Januari")) === b ? "selected" : ""}>${b}</option>`).join("")}
-                </select>
+            <div class="space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label class="font-semibold text-slate-700">Bulan Pelaksanaan (<span id="kBulanCount">${selectedMonths.size}</span> dipilih)</label>
+                <div class="flex items-center gap-1 text-[11px]">
+                  <button type="button" data-preset="sem1" class="kPresetBtn px-2 py-0.5 rounded border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-700 text-slate-600 font-medium">Jan–Jun</button>
+                  <button type="button" data-preset="sem2" class="kPresetBtn px-2 py-0.5 rounded border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-700 text-slate-600 font-medium">Jul–Des</button>
+                  <button type="button" data-preset="all" class="kPresetBtn px-2 py-0.5 rounded border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-700 text-slate-600 font-medium">Semua</button>
+                  <button type="button" data-preset="clear" class="kPresetBtn px-2 py-0.5 rounded border border-slate-200 bg-slate-50 hover:bg-rose-50 hover:border-rose-300 hover:text-rose-700 text-slate-600 font-medium">Reset</button>
+                </div>
               </div>
-              <div>
-                <label class="font-semibold text-slate-700 block mb-1">Tahun</label>
-                <select id="kTahun" class="w-full h-9 px-3 border border-slate-300 rounded-lg bg-white">
-                  ${buildSelectOptions(STATE.refs.tahun, existing ? existing.Tahun : (STATE.tahun && STATE.tahun !== "ALL" && STATE.tahun !== "2026" ? STATE.tahun : "2027"))}
-                </select>
+              <div id="kBulanGrid" class="grid grid-cols-3 sm:grid-cols-4 gap-1.5 p-2.5 rounded-lg border border-slate-300 bg-slate-50/70">
+                ${BULAN_LIST.map((b) => `<button type="button" data-bulan="${b}" class="kBulanBtn h-8 px-2 rounded-md border text-xs font-medium transition-colors">${b}</button>`).join("")}
               </div>
+              <div class="grid grid-cols-2 gap-3 pt-1">
+                <div>
+                  <label class="font-semibold text-slate-700 block mb-1">Tahun Mulai</label>
+                  <select id="kTahunMulai" class="w-full h-9 px-3 border border-slate-300 rounded-lg bg-white font-mono">
+                    ${buildSelectOptions(refYears, initStartYear)}
+                  </select>
+                </div>
+                <div>
+                  <label class="font-semibold text-slate-700 block mb-1">Tahun Selesai <span class="font-normal text-slate-400">(opsional)</span></label>
+                  <select id="kTahunSelesai" class="w-full h-9 px-3 border border-slate-300 rounded-lg bg-white font-mono"></select>
+                </div>
+              </div>
+              <div id="kPreviewBox" class="px-3 py-2 rounded-lg bg-blue-50 border border-blue-200 text-blue-900 text-[11px] space-y-0.5"></div>
             </div>
             <div>
               <label class="font-semibold text-slate-700 block mb-1">Keterangan</label>
@@ -1193,6 +1322,80 @@
             </div>
           </div>
         `,
+        didOpen: () => {
+          const popup = Swal.getPopup();
+          const startSel = popup.querySelector("#kTahunMulai");
+          const endSel = popup.querySelector("#kTahunSelesai");
+          const countEl = popup.querySelector("#kBulanCount");
+          const previewEl = popup.querySelector("#kPreviewBox");
+          const bulanBtns = popup.querySelectorAll(".kBulanBtn");
+
+          const refreshEndOptions = (keepValue) => {
+            const startY = String(startSel.value || "2027").trim();
+            const nextY = /^\d{4}$/.test(startY) ? String(Number(startY) + 1) : "";
+            const set = new Set();
+            refYears.forEach((t) => { if (/^\d{4}$/.test(t) && Number(t) > Number(startY || 0)) set.add(t); });
+            if (nextY) set.add(nextY);
+            if (keepValue && Number(keepValue) > Number(startY || 0)) set.add(keepValue);
+            const sorted = Array.from(set).sort((a, b) => Number(a) - Number(b));
+            let html = `<option value="">Sama (${esc(startY)})</option>`;
+            sorted.forEach((t) => {
+              html += `<option value="${esc(t)}" ${keepValue === t ? "selected" : ""}>${esc(t)}</option>`;
+            });
+            endSel.innerHTML = html;
+          };
+
+          const refreshUI = () => {
+            const list = sortBulanChronologically(Array.from(selectedMonths));
+            countEl.textContent = String(list.length);
+            bulanBtns.forEach((btn) => {
+              const active = selectedMonths.has(btn.dataset.bulan);
+              btn.className = `kBulanBtn h-8 px-2 rounded-md border text-xs font-medium transition-colors ${active ? "bg-blue-600 border-blue-600 text-white shadow-sm" : "bg-white border-slate-300 text-slate-700 hover:bg-slate-100"}`;
+            });
+            const y1 = String(startSel.value || "2027").trim();
+            const y2 = String(endSel.value || "").trim();
+            const combinedT = y2 && y2 !== y1 ? `${y1}/${y2}` : y1;
+            const nextY = /^\d{4}$/.test(y1) ? String(Number(y1) + 1) : "";
+            const has1 = list.some((b) => BULAN_LIST.indexOf(b) < 6);
+            const has2 = list.some((b) => BULAN_LIST.indexOf(b) >= 6);
+            let pHtml = `<div>Tampilan jadwal: <b>${list.length ? esc(formatBulanCompact(list.join(", ")) + " " + combinedT) : "-"}</b></div>`;
+            if (has1 && has2 && !y2) {
+              pHtml += `<div class="text-blue-700">Jika kegiatan melewati pergantian tahun ajaran, pilih <b>Tahun Selesai</b> (contoh: ${esc(y1)}/${esc(nextY)}).</div>`;
+            } else if (y2 && y2 !== y1) {
+              pHtml += `<div class="text-blue-700">Bulan Jul–Des dibaca sebagai tahun <b>${esc(y1)}</b>, dan Jan–Jun sebagai tahun <b>${esc(y2)}</b>.</div>`;
+            }
+            previewEl.innerHTML = pHtml;
+          };
+
+          refreshEndOptions(initEndYear);
+          refreshUI();
+
+          bulanBtns.forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const b = btn.dataset.bulan;
+              if (selectedMonths.has(b)) selectedMonths.delete(b);
+              else selectedMonths.add(b);
+              refreshUI();
+            });
+          });
+
+          popup.querySelectorAll(".kPresetBtn").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const p = btn.dataset.preset;
+              selectedMonths.clear();
+              if (p === "sem1") BULAN_LIST.slice(0, 6).forEach((b) => selectedMonths.add(b));
+              else if (p === "sem2") BULAN_LIST.slice(6, 12).forEach((b) => selectedMonths.add(b));
+              else if (p === "all") BULAN_LIST.forEach((b) => selectedMonths.add(b));
+              refreshUI();
+            });
+          });
+
+          startSel.addEventListener("change", () => {
+            refreshEndOptions(endSel.value);
+            refreshUI();
+          });
+          endSel.addEventListener("change", refreshUI);
+        },
         showCancelButton: true,
         confirmButtonText: "Simpan",
         cancelButtonText: "Batal",
@@ -1200,13 +1403,18 @@
         preConfirm: () => {
           const nama = document.getElementById("kNama").value.trim().toUpperCase();
           if (!nama) { Swal.showValidationMessage("Nama kegiatan wajib diisi."); return false; }
-          const bulan = document.getElementById("kBulan").value;
+          const list = sortBulanChronologically(Array.from(selectedMonths));
+          if (list.length === 0) { Swal.showValidationMessage("Pilih minimal 1 bulan pelaksanaan."); return false; }
+          const bulan = list.join(", ");
+          const y1 = document.getElementById("kTahunMulai").value.trim();
+          const y2 = document.getElementById("kTahunSelesai").value.trim();
+          const tahun = y2 && y2 !== y1 ? `${y1}/${y2}` : y1;
           return {
             ID_Kegiatan: existing ? existing.ID_Kegiatan : "",
             Bidang: document.getElementById("kBidang").value,
             Nama_Kegiatan: nama,
             Bulan: bulan,
-            Tahun: document.getElementById("kTahun").value.trim(),
+            Tahun: tahun,
             Semester: getSemesterFromBulan(bulan),
             Keterangan: document.getElementById("kKet").value.trim(),
           };
