@@ -185,7 +185,7 @@
       <div class="text-xs text-slate-600" id="printSubtitle">Laporan Rencana Anggaran Biaya dan Realisasi</div>
     </div>
 
-    <main id="content" class="flex-1 min-w-0 p-4 lg:p-6 max-w-[1440px] w-full mx-auto"></main>
+    <main id="content" class="flex-1 min-w-0 p-4 lg:p-6 w-full"></main>
 
     <div class="print-only p-6 mt-6">
       <div class="grid grid-cols-2 gap-12 text-xs">
@@ -240,6 +240,8 @@
     };
 
     const AUTH_SESSION_KEY = "rab_ddks_auth_v1";
+    const CACHE_KEY = "rab_ddks_cache_v1";
+    const USERNAMES_CACHE_KEY = "rab_ddks_usernames_v1";
     const DEFAULT_USERNAMES = ["admin", "komite", "sikl"];
 
     const STATE = {
@@ -539,7 +541,83 @@
       return json;
     }
 
-    async function loadAllData(showNotify) {
+    function saveLocalCache() {
+      try {
+        localStorage.setItem(CACHE_KEY, JSON.stringify({
+          access: STATE.access,
+          usernames: STATE.usernames,
+          refs: STATE.refs,
+          pendapatan: STATE.pendapatan,
+          kegiatan: STATE.kegiatan,
+          rincian: STATE.rincian,
+          proposalLpj: STATE.proposalLpj,
+          periode: STATE.periode,
+          pengaturan: STATE.pengaturan,
+        }));
+      } catch (e) {}
+    }
+
+    function loadLocalCache() {
+      try {
+        const raw = localStorage.getItem(CACHE_KEY);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.kegiatan)) return false;
+        applyLoadedPayload(parsed, true);
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function loadCachedUsernames() {
+      try {
+        const raw = localStorage.getItem(USERNAMES_CACHE_KEY);
+        if (!raw) return;
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr) && arr.length > 0) {
+          STATE.usernames = arr.map((u) => String(u).trim()).filter(Boolean);
+        }
+      } catch (e) {}
+    }
+
+    function saveCachedUsernames(list) {
+      try {
+        localStorage.setItem(USERNAMES_CACHE_KEY, JSON.stringify(list));
+      } catch (e) {}
+    }
+
+    function applyLoadedPayload(json, skipSave) {
+      STATE.access = json.access || { username: "admin", statusAksesEdit: "TERKUNCI", keterangan: "" };
+      if (Array.isArray(json.usernames) && json.usernames.length > 0) {
+        STATE.usernames = json.usernames.map((u) => String(u).trim()).filter(Boolean);
+        saveCachedUsernames(STATE.usernames);
+        renderLoginUsernames();
+      }
+      STATE.refs = mergeRefs(json.refs);
+      STATE.pendapatan = Array.isArray(json.pendapatan) ? json.pendapatan : [];
+      STATE.kegiatan = Array.isArray(json.kegiatan) ? json.kegiatan : [];
+      STATE.rincian = Array.isArray(json.rincian) ? json.rincian : [];
+      STATE.proposalLpj = Array.isArray(json.proposalLpj) ? json.proposalLpj : [];
+      STATE.periode = Array.isArray(json.periode) ? json.periode : [];
+      STATE.pengaturan = Array.isArray(json.pengaturan) ? json.pengaturan : [];
+
+      if (!STATE.selectedPeriodeId || (!STATE.selectedPeriodeId.startsWith("TP:") && STATE.selectedPeriodeId !== "ALL" && !STATE.periode.some((p) => p.ID_Periode === STATE.selectedPeriodeId))) {
+        const aktif = STATE.periode.find((p) => p.Status === "Aktif") || STATE.periode[0];
+        if (aktif) {
+          STATE.selectedPeriodeId = aktif.ID_Periode;
+          STATE.tahun = (aktif.Tanggal_Mulai || "").slice(0, 4) || "2027";
+          STATE.semester = aktif.Semester;
+        } else {
+          STATE.selectedPeriodeId = "ALL";
+          STATE.tahun = "ALL";
+          STATE.semester = "ALL";
+        }
+      }
+      if (!skipSave) saveLocalCache();
+    }
+
+    async function loadAllData(showNotify, silent) {
       if (!isGasConfigured()) {
         STATE.access = { ...DEMO_DATA.access };
         STATE.pendapatan = JSON.parse(JSON.stringify(DEMO_DATA.pendapatan));
@@ -554,45 +632,22 @@
       }
 
       document.getElementById("configBanner").classList.add("hidden");
-      showToast("Memuat data...", "loading");
+      if (!silent) showToast("Memuat data...", "loading");
       try {
         const url = GAS_WEB_APP_URL + (GAS_WEB_APP_URL.includes("?") ? "&" : "?") + "action=loadAll&_t=" + Date.now();
         const res = await fetch(url, { method: "GET" });
         const json = await res.json();
         if (!json.ok) throw new Error(json.error || "Gagal memuat data.");
 
-        STATE.access = json.access || { username: "admin", statusAksesEdit: "TERKUNCI", keterangan: "" };
-        if (Array.isArray(json.usernames) && json.usernames.length > 0) {
-          STATE.usernames = json.usernames.map((u) => String(u).trim()).filter(Boolean);
-          renderLoginUsernames();
-        }
-        STATE.refs = mergeRefs(json.refs);
-        STATE.pendapatan = json.pendapatan || [];
-        STATE.kegiatan = json.kegiatan || [];
-        STATE.rincian = json.rincian || [];
-        STATE.proposalLpj = json.proposalLpj || [];
-        STATE.periode = Array.isArray(json.periode) ? json.periode : [];
-        STATE.pengaturan = json.pengaturan || [];
-
-        // Pilih periode Aktif secara otomatis saat pertama kali muat
-        if (!STATE.selectedPeriodeId || (!STATE.selectedPeriodeId.startsWith("TP:") && STATE.selectedPeriodeId !== "ALL" && !STATE.periode.some((p) => p.ID_Periode === STATE.selectedPeriodeId))) {
-          const aktif = STATE.periode.find((p) => p.Status === "Aktif") || STATE.periode[0];
-          if (aktif) {
-            STATE.selectedPeriodeId = aktif.ID_Periode;
-            STATE.tahun = (aktif.Tanggal_Mulai || "").slice(0, 4) || "2026";
-            STATE.semester = aktif.Semester;
-          } else {
-            STATE.selectedPeriodeId = "ALL";
-            STATE.tahun = "ALL";
-            STATE.semester = "ALL";
-          }
-        }
+        applyLoadedPayload(json, false);
         renderGlobalPeriodeSelect();
         if (showNotify) showToast("Data diperbarui", "success");
-        else document.getElementById("syncToast").classList.add("hidden");
+        else if (!silent) document.getElementById("syncToast").classList.add("hidden");
       } catch (err) {
-        showToast("Gagal memuat data", "error");
-        Swal.fire("Gagal Memuat Data", err.message, "error");
+        if (!silent) {
+          showToast("Gagal memuat data", "error");
+          Swal.fire("Gagal Memuat Data", err.message, "error");
+        }
       } finally {
         renderGlobalPeriodeSelect();
         updateHeaderUI();
@@ -881,41 +936,41 @@
               </div>
             </div>
             <div class="overflow-x-auto">
-              <table class="w-full text-xs">
-                <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
-                  <tr>
-                    <th class="px-4 py-3 text-left font-semibold w-14">No</th>
-                    <th class="px-3 py-3 text-left font-semibold w-28">Bidang</th>
+              <table class="w-full text-sm">
+                <thead class="bg-slate-50 border-b-2 border-slate-300 text-slate-700 text-xs">
+                  <tr class="divide-x divide-slate-200">
+                    <th class="px-4 py-3 text-left font-semibold w-16">No</th>
+                    <th class="px-3 py-3 text-left font-semibold w-32">Bidang</th>
                     <th class="px-3 py-3 text-left font-semibold">Nama Kegiatan</th>
                     <th class="px-3 py-3 text-right font-semibold whitespace-nowrap">Total RAB</th>
                     <th class="px-3 py-3 text-right font-semibold whitespace-nowrap">Realisasi</th>
                     <th class="px-3 py-3 text-right font-semibold whitespace-nowrap">Saldo</th>
-                    <th class="px-4 py-3 text-center font-semibold w-32">Status</th>
+                    <th class="px-4 py-3 text-center font-semibold w-36">Status</th>
                   </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100">
+                <tbody class="divide-y divide-slate-300">
                   ${filteredKeg.length === 0 ? `<tr><td colspan="7" class="px-4 py-10 text-center text-slate-400">Tidak ada data kegiatan pada filter ini.</td></tr>` : filteredKeg.map((k, idx) => {
                     const bm = getBidangMeta(k.Bidang);
                     const expanded = STATE.expandedIds.has(k.ID_Kegiatan);
                     const rList = STATE.rincian.filter((r) => r.ID_Kegiatan === k.ID_Kegiatan);
                     return `
-                      <tr onclick="toggleExpand('${esc(k.ID_Kegiatan)}')" class="hover:bg-slate-50 cursor-pointer">
-                        <td class="px-4 py-3 font-mono text-slate-500 whitespace-nowrap"><i class="fa-solid fa-caret-${expanded ? "down" : "right"} mr-1.5 text-slate-400"></i>${idx + 1}</td>
-                        <td class="px-3 py-3 whitespace-nowrap font-semibold" style="color:${bm.color}">${esc(k.Bidang)}</td>
-                        <td class="px-3 py-3 font-semibold text-slate-900">${esc(k.Nama_Kegiatan)}</td>
-                        <td class="px-3 py-3 text-right font-mono tabular-nums whitespace-nowrap">${formatRM(k.Total_RAB)}</td>
-                        <td class="px-3 py-3 text-right font-mono tabular-nums whitespace-nowrap">${formatRM(k.Total_Realisasi)}</td>
-                        <td class="px-3 py-3 text-right font-mono font-semibold tabular-nums whitespace-nowrap">${formatRM(k.Saldo)}</td>
-                        <td class="px-4 py-3 text-center whitespace-nowrap"><span class="inline-block px-2 py-0.5 rounded border text-[11px] font-medium ${statusClass(k.Status_Kegiatan)}">${esc(k.Status_Kegiatan)}</span></td>
+                      <tr onclick="toggleExpand('${esc(k.ID_Kegiatan)}')" class="hover:bg-slate-50 cursor-pointer divide-x divide-slate-200">
+                        <td class="px-4 py-3.5 font-mono text-slate-600 whitespace-nowrap"><i class="fa-solid fa-caret-${expanded ? "down" : "right"} mr-1.5 text-slate-400"></i>${idx + 1}</td>
+                        <td class="px-3 py-3.5 whitespace-nowrap font-semibold" style="color:${bm.color}">${esc(k.Bidang)}</td>
+                        <td class="px-3 py-3.5 font-semibold text-slate-900 leading-snug">${esc(k.Nama_Kegiatan)}</td>
+                        <td class="px-3 py-3.5 text-right font-mono tabular-nums whitespace-nowrap">${formatRM(k.Total_RAB)}</td>
+                        <td class="px-3 py-3.5 text-right font-mono tabular-nums whitespace-nowrap">${formatRM(k.Total_Realisasi)}</td>
+                        <td class="px-3 py-3.5 text-right font-mono font-semibold tabular-nums whitespace-nowrap">${formatRM(k.Saldo)}</td>
+                        <td class="px-4 py-3.5 text-center whitespace-nowrap"><span class="inline-block px-2.5 py-1 rounded border text-xs font-medium ${statusClass(k.Status_Kegiatan)}">${esc(k.Status_Kegiatan)}</span></td>
                       </tr>
                       ${expanded ? `
                         <tr class="bg-slate-50/70">
                           <td colspan="7" class="px-6 py-3">
                             <div class="border border-slate-300 rounded-lg bg-white overflow-hidden">
-                              <table class="w-full text-[11px]">
-                                <thead class="bg-slate-50 border-b border-slate-200 text-slate-500">
-                                  <tr>
-                                    <th class="px-3 py-2 text-left w-12">No</th>
+                              <table class="w-full text-xs">
+                                <thead class="bg-slate-50 border-b border-slate-300 text-slate-600">
+                                  <tr class="divide-x divide-slate-200">
+                                    <th class="px-3 py-2 text-left w-14">No</th>
                                     <th class="px-3 py-2 text-left">Rincian Kebutuhan</th>
                                     <th class="px-3 py-2 text-right w-20">Volume</th>
                                     <th class="px-3 py-2 text-left w-24">Satuan</th>
@@ -924,16 +979,16 @@
                                     <th class="px-3 py-2 text-right">Realisasi</th>
                                   </tr>
                                 </thead>
-                                <tbody class="divide-y divide-slate-100">
+                                <tbody class="divide-y divide-slate-200">
                                   ${rList.length === 0 ? `<tr><td colspan="7" class="px-3 py-4 text-center text-slate-400">Belum ada rincian kebutuhan.</td></tr>` : rList.map((r, rIdx) => `
-                                    <tr>
-                                      <td class="px-3 py-2 font-mono text-slate-500">${idx + 1}.${rIdx + 1}</td>
-                                      <td class="px-3 py-2 text-slate-800">${esc(r.Uraian_Kebutuhan)}</td>
-                                      <td class="px-3 py-2 text-right font-mono tabular-nums">${Number(r.Volume)}</td>
-                                      <td class="px-3 py-2 text-slate-600">${esc(r.Satuan)}</td>
-                                      <td class="px-3 py-2 text-right font-mono tabular-nums">${formatRM(r.Harga_Satuan)}</td>
-                                      <td class="px-3 py-2 text-right font-mono font-medium tabular-nums">${formatRM(r.Jumlah_RAB)}</td>
-                                      <td class="px-3 py-2 text-right font-mono font-medium tabular-nums">${formatRM(r.Nominal_Realisasi)}</td>
+                                    <tr class="divide-x divide-slate-200">
+                                      <td class="px-3 py-2.5 font-mono text-slate-500">${idx + 1}.${rIdx + 1}</td>
+                                      <td class="px-3 py-2.5 text-slate-800">${esc(r.Uraian_Kebutuhan)}</td>
+                                      <td class="px-3 py-2.5 text-right font-mono tabular-nums">${Number(r.Volume)}</td>
+                                      <td class="px-3 py-2.5 text-slate-600">${esc(r.Satuan)}</td>
+                                      <td class="px-3 py-2.5 text-right font-mono tabular-nums">${formatRM(r.Harga_Satuan)}</td>
+                                      <td class="px-3 py-2.5 text-right font-mono font-medium tabular-nums">${formatRM(r.Jumlah_RAB)}</td>
+                                      <td class="px-3 py-2.5 text-right font-mono font-medium tabular-nums">${formatRM(r.Nominal_Realisasi)}</td>
                                     </tr>
                                   `).join("")}
                                 </tbody>
@@ -1002,10 +1057,10 @@
 
           <div class="bg-white border-[1.5px] ${bMeta.borderCls} shadow-sm rounded-xl overflow-hidden">
             <div class="overflow-x-auto">
-              <table class="w-full text-xs">
-                <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
-                  <tr>
-                    <th class="px-4 py-3 text-left font-semibold w-14">No</th>
+              <table class="w-full text-sm">
+                <thead class="bg-slate-50 border-b-2 border-slate-300 text-slate-700 text-xs">
+                  <tr class="divide-x divide-slate-200">
+                    <th class="px-4 py-3 text-left font-semibold w-16">No</th>
                     <th class="px-4 py-3 text-left font-semibold">Nama Program</th>
                     <th class="px-4 py-3 text-left font-semibold whitespace-nowrap">Pelaksanaan</th>
                     <th class="px-4 py-3 text-right font-semibold whitespace-nowrap">Total RAB</th>
@@ -1015,7 +1070,7 @@
                     ${editable ? `<th class="px-4 py-3 text-right font-semibold whitespace-nowrap no-print">Aksi</th>` : ""}
                   </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100">
+                <tbody class="divide-y divide-slate-300">
                   ${filtered.length === 0 ? `
                     <tr><td colspan="${editable ? 8 : 7}" class="px-4 py-10 text-center text-slate-500">
                       <div>Belum ada kegiatan pada bidang ${esc(bidangName)} untuk filter periode aktif.</div>
@@ -1025,21 +1080,21 @@
                     const expanded = STATE.expandedIds.has(k.ID_Kegiatan);
                     const rList = STATE.rincian.filter((r) => r.ID_Kegiatan === k.ID_Kegiatan);
                     return `
-                      <tr class="hover:bg-slate-50 transition-colors">
-                        <td onclick="toggleExpand('${esc(k.ID_Kegiatan)}')" class="px-4 py-3 font-mono text-slate-500 cursor-pointer whitespace-nowrap"><i class="fa-solid fa-caret-${expanded ? "down" : "right"} mr-1.5 text-slate-400"></i>${idx + 1}</td>
-                        <td onclick="toggleExpand('${esc(k.ID_Kegiatan)}')" class="px-4 py-3 cursor-pointer">
-                          <div class="font-semibold text-slate-900">${esc(k.Nama_Kegiatan)}</div>
-                          ${k.Keterangan ? `<div class="text-[11px] text-slate-500 mt-0.5">${esc(k.Keterangan)}</div>` : ""}
+                      <tr class="hover:bg-slate-50 transition-colors divide-x divide-slate-200">
+                        <td onclick="toggleExpand('${esc(k.ID_Kegiatan)}')" class="px-4 py-3.5 font-mono text-slate-600 cursor-pointer whitespace-nowrap"><i class="fa-solid fa-caret-${expanded ? "down" : "right"} mr-1.5 text-slate-400"></i>${idx + 1}</td>
+                        <td onclick="toggleExpand('${esc(k.ID_Kegiatan)}')" class="px-4 py-3.5 cursor-pointer">
+                          <div class="font-semibold text-slate-900 leading-snug">${esc(k.Nama_Kegiatan)}</div>
+                          ${k.Keterangan ? `<div class="text-xs text-slate-500 mt-1">${esc(k.Keterangan)}</div>` : ""}
                         </td>
-                        <td class="px-4 py-3 whitespace-nowrap text-slate-600">${esc(k.Bulan)} ${esc(k.Tahun)}</td>
-                        <td class="px-4 py-3 text-right font-mono tabular-nums whitespace-nowrap">${formatRM(k.Total_RAB)}</td>
-                        <td class="px-4 py-3 text-right font-mono tabular-nums whitespace-nowrap">${formatRM(k.Total_Realisasi)}</td>
-                        <td class="px-4 py-3 text-right font-mono font-semibold tabular-nums whitespace-nowrap">${formatRM(k.Saldo)}</td>
-                        <td class="px-4 py-3 text-center whitespace-nowrap"><span class="inline-block px-2 py-0.5 rounded border text-[11px] font-medium ${statusClass(k.Status_Kegiatan)}">${esc(k.Status_Kegiatan)}</span></td>
+                        <td class="px-4 py-3.5 whitespace-nowrap text-slate-700">${esc(k.Bulan)} ${esc(k.Tahun)}</td>
+                        <td class="px-4 py-3.5 text-right font-mono tabular-nums whitespace-nowrap">${formatRM(k.Total_RAB)}</td>
+                        <td class="px-4 py-3.5 text-right font-mono tabular-nums whitespace-nowrap">${formatRM(k.Total_Realisasi)}</td>
+                        <td class="px-4 py-3.5 text-right font-mono font-semibold tabular-nums whitespace-nowrap">${formatRM(k.Saldo)}</td>
+                        <td class="px-4 py-3.5 text-center whitespace-nowrap"><span class="inline-block px-2.5 py-1 rounded border text-xs font-medium ${statusClass(k.Status_Kegiatan)}">${esc(k.Status_Kegiatan)}</span></td>
                         ${editable ? `
-                          <td class="px-4 py-3 text-right whitespace-nowrap no-print">
+                          <td class="px-4 py-3.5 text-right whitespace-nowrap no-print">
                             <div class="inline-flex items-center gap-1.5">
-                              <button onclick="openRincianModal('${esc(k.ID_Kegiatan)}')" class="px-2.5 py-1 rounded border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-[11px] font-semibold">Rincian</button>
+                              <button onclick="openRincianModal('${esc(k.ID_Kegiatan)}')" class="px-3 py-1.5 rounded border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold">Rincian</button>
                               <button onclick="openKegiatanModal('${esc(bidangName)}','${esc(k.ID_Kegiatan)}')" title="Edit" class="p-1.5 rounded hover:bg-slate-100 text-slate-600"><i class="fa-solid fa-pen"></i></button>
                               <button onclick="deleteKegiatan('${esc(k.ID_Kegiatan)}')" title="Hapus" class="p-1.5 rounded hover:bg-rose-50 text-rose-600"><i class="fa-solid fa-trash"></i></button>
                             </div>
@@ -1050,31 +1105,31 @@
                         <tr class="bg-slate-50/70">
                           <td colspan="${editable ? 8 : 7}" class="px-6 py-3">
                             <div class="border border-slate-300 rounded-lg bg-white overflow-hidden">
-                              <table class="w-full text-[11px]">
-                                <thead class="bg-slate-50 border-b border-slate-200 text-slate-500">
-                                  <tr>
-                                    <th class="px-3 py-2 text-left w-10">No</th>
+                              <table class="w-full text-xs">
+                                <thead class="bg-slate-50 border-b border-slate-300 text-slate-600">
+                                  <tr class="divide-x divide-slate-200">
+                                    <th class="px-3 py-2 text-left w-12">No</th>
                                     <th class="px-3 py-2 text-left">Rincian Kebutuhan</th>
                                     <th class="px-3 py-2 text-right w-16">Vol</th>
-                                    <th class="px-3 py-2 text-left w-20">Satuan</th>
+                                    <th class="px-3 py-2 text-left w-24">Satuan</th>
                                     <th class="px-3 py-2 text-right">Harga Satuan</th>
                                     <th class="px-3 py-2 text-right">Jumlah</th>
                                     <th class="px-3 py-2 text-right">Realisasi</th>
                                     ${editable ? `<th class="px-3 py-2 text-right w-20 no-print">Aksi</th>` : ""}
                                   </tr>
                                 </thead>
-                                <tbody class="divide-y divide-slate-100">
+                                <tbody class="divide-y divide-slate-200">
                                   ${rList.length === 0 ? `<tr><td colspan="${editable ? 8 : 7}" class="px-3 py-4 text-center text-slate-400">Belum ada rincian kebutuhan.</td></tr>` : rList.map((r, rIdx) => `
-                                    <tr>
-                                      <td class="px-3 py-2 font-mono text-slate-500">${idx + 1}.${rIdx + 1}</td>
-                                      <td class="px-3 py-2 text-slate-800">${esc(r.Uraian_Kebutuhan)}</td>
-                                      <td class="px-3 py-2 text-right font-mono tabular-nums">${Number(r.Volume)}</td>
-                                      <td class="px-3 py-2 text-slate-600">${esc(r.Satuan)}</td>
-                                      <td class="px-3 py-2 text-right font-mono tabular-nums">${formatRM(r.Harga_Satuan)}</td>
-                                      <td class="px-3 py-2 text-right font-mono font-medium tabular-nums">${formatRM(r.Jumlah_RAB)}</td>
-                                      <td class="px-3 py-2 text-right font-mono font-medium tabular-nums">${formatRM(r.Nominal_Realisasi)}</td>
+                                    <tr class="divide-x divide-slate-200">
+                                      <td class="px-3 py-2.5 font-mono text-slate-500">${idx + 1}.${rIdx + 1}</td>
+                                      <td class="px-3 py-2.5 text-slate-800">${esc(r.Uraian_Kebutuhan)}</td>
+                                      <td class="px-3 py-2.5 text-right font-mono tabular-nums">${Number(r.Volume)}</td>
+                                      <td class="px-3 py-2.5 text-slate-600">${esc(r.Satuan)}</td>
+                                      <td class="px-3 py-2.5 text-right font-mono tabular-nums">${formatRM(r.Harga_Satuan)}</td>
+                                      <td class="px-3 py-2.5 text-right font-mono font-medium tabular-nums">${formatRM(r.Jumlah_RAB)}</td>
+                                      <td class="px-3 py-2.5 text-right font-mono font-medium tabular-nums">${formatRM(r.Nominal_Realisasi)}</td>
                                       ${editable ? `
-                                        <td class="px-3 py-2 text-right whitespace-nowrap no-print">
+                                        <td class="px-3 py-2.5 text-right whitespace-nowrap no-print">
                                           <button onclick="openRincianModal('${esc(k.ID_Kegiatan)}','${esc(r.ID_Rincian)}')" class="p-1 text-slate-600 hover:text-blue-600"><i class="fa-solid fa-pen"></i></button>
                                           <button onclick="deleteRincian('${esc(r.ID_Rincian)}')" class="p-1 text-rose-600 hover:text-rose-800"><i class="fa-solid fa-trash"></i></button>
                                         </td>
@@ -1349,10 +1404,10 @@
 
           <div class="bg-white border-[1.5px] border-indigo-400 shadow-sm rounded-xl overflow-hidden">
             <div class="overflow-x-auto">
-              <table class="w-full text-xs">
-                <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
-                  <tr>
-                    <th class="px-3 py-3 text-left font-semibold w-10">No</th>
+              <table class="w-full text-sm">
+                <thead class="bg-slate-50 border-b-2 border-slate-300 text-slate-700 text-xs">
+                  <tr class="divide-x divide-slate-200">
+                    <th class="px-3 py-3 text-left font-semibold w-12">No</th>
                     <th class="px-3 py-3 text-left font-semibold">Kegiatan / Pengajuan</th>
                     <th class="px-3 py-3 text-left font-semibold whitespace-nowrap">Guru Pengaju</th>
                     <th class="px-3 py-3 text-right font-semibold whitespace-nowrap">Nominal</th>
@@ -1362,50 +1417,50 @@
                     ${editable ? `<th class="px-3 py-3 text-right font-semibold whitespace-nowrap no-print">Aksi</th>` : ""}
                   </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100">
+                <tbody class="divide-y divide-slate-300">
                   ${filtered.length === 0 ? `<tr><td colspan="${editable ? 8 : 7}" class="px-4 py-10 text-center text-slate-400">Belum ada pengajuan Proposal.</td></tr>` : filtered.map((d, idx) => {
                     const bm = getBidangMeta(d.Bidang);
                     const hasProposal = Boolean(d.Link_Proposal);
                     return `
-                      <tr class="hover:bg-slate-50">
-                        <td class="px-3 py-3 font-mono text-slate-500">${idx + 1}</td>
-                        <td class="px-3 py-3">
+                      <tr class="hover:bg-slate-50 divide-x divide-slate-200">
+                        <td class="px-3 py-3.5 font-mono text-slate-600">${idx + 1}</td>
+                        <td class="px-3 py-3.5">
                           <div class="flex items-center gap-2">
-                            <span class="text-[10px] font-semibold" style="color:${bm.color}">${esc(d.Bidang)}</span>
-                            <span class="text-[10px] font-mono text-slate-400">${esc(d.Tanggal_Pengajuan)}</span>
+                            <span class="text-xs font-semibold" style="color:${bm.color}">${esc(d.Bidang)}</span>
+                            <span class="text-xs font-mono text-slate-400">${esc(d.Tanggal_Pengajuan)}</span>
                           </div>
-                          <div class="font-semibold text-slate-900 mt-0.5">${esc(d.Nama_Kegiatan)}</div>
-                          ${d.Catatan ? `<div class="text-[11px] text-slate-500 mt-0.5">${esc(d.Catatan)}</div>` : ""}
+                          <div class="font-semibold text-slate-900 mt-0.5 leading-snug">${esc(d.Nama_Kegiatan)}</div>
+                          ${d.Catatan ? `<div class="text-xs text-slate-500 mt-1">${esc(d.Catatan)}</div>` : ""}
                         </td>
-                        <td class="px-3 py-3 whitespace-nowrap text-slate-700">${d.Guru_Pengaju ? esc(d.Guru_Pengaju) : `<span class="text-slate-400">-</span>`}</td>
-                        <td class="px-3 py-3 text-right font-mono font-semibold tabular-nums whitespace-nowrap">${formatRM(d.Nominal_Pengajuan)}</td>
-                        <td class="px-3 py-3 whitespace-nowrap">
+                        <td class="px-3 py-3.5 whitespace-nowrap text-slate-700">${d.Guru_Pengaju ? esc(d.Guru_Pengaju) : `<span class="text-slate-400">-</span>`}</td>
+                        <td class="px-3 py-3.5 text-right font-mono font-semibold tabular-nums whitespace-nowrap">${formatRM(d.Nominal_Pengajuan)}</td>
+                        <td class="px-3 py-3.5 whitespace-nowrap">
                           ${hasProposal ? `
-                            <a href="${esc(d.Link_Proposal)}" target="_blank" class="inline-flex items-center gap-1 px-2 py-1 rounded bg-blue-50 border border-blue-200 text-blue-700 font-semibold text-[11px] hover:bg-blue-100">
+                            <a href="${esc(d.Link_Proposal)}" target="_blank" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-blue-50 border border-blue-200 text-blue-700 font-semibold text-xs hover:bg-blue-100">
                               <i class="fa-solid fa-file-pdf"></i> Lihat PDF
                             </a>
-                          ` : `<span class="text-[11px] text-slate-400">Belum di-upload</span>`}
+                          ` : `<span class="text-xs text-slate-400">Belum di-upload</span>`}
                         </td>
-                        <td class="px-3 py-3 whitespace-nowrap">
+                        <td class="px-3 py-3.5 whitespace-nowrap">
                           ${hasProposal ? `
                             <div class="space-y-1">
-                              <span class="inline-block px-2 py-0.5 rounded border text-[10px] font-semibold ${statusClass(d.Status_Proposal)}">${esc(d.Status_Proposal || "Menunggu ACC")}</span>
-                              ${d.Komite_Penyetuju ? `<div class="text-[11px] text-slate-700">Komite: <b>${esc(d.Komite_Penyetuju)}</b></div>` : `<div class="text-[10px] text-slate-400">Menunggu persetujuan komite</div>`}
-                              ${d.Tanggal_Approval ? `<div class="text-[10px] font-mono text-slate-400">${esc(d.Tanggal_Approval)}</div>` : ""}
+                              <span class="inline-block px-2 py-0.5 rounded border text-xs font-semibold ${statusClass(d.Status_Proposal)}">${esc(d.Status_Proposal || "Menunggu ACC")}</span>
+                              ${d.Komite_Penyetuju ? `<div class="text-xs text-slate-700">Komite: <b>${esc(d.Komite_Penyetuju)}</b></div>` : `<div class="text-xs text-slate-400">Menunggu persetujuan komite</div>`}
+                              ${d.Tanggal_Approval ? `<div class="text-xs font-mono text-slate-400">${esc(d.Tanggal_Approval)}</div>` : ""}
                             </div>
-                          ` : `<span class="text-[11px] text-slate-400 italic">Upload proposal dahulu</span>`}
+                          ` : `<span class="text-xs text-slate-400 italic">Upload proposal dahulu</span>`}
                         </td>
-                        <td class="px-3 py-3 whitespace-nowrap">
+                        <td class="px-3 py-3.5 whitespace-nowrap">
                           <div class="flex items-center gap-1.5">
-                            <span class="px-2 py-0.5 rounded border text-[10px] font-medium ${statusClass(d.Status_LPJ)}">${esc(d.Status_LPJ || "Belum Ada")}</span>
-                            ${d.Link_LPJ ? `<a href="${esc(d.Link_LPJ)}" target="_blank" class="text-blue-600 underline text-[11px]">PDF</a>` : ""}
+                            <span class="px-2 py-0.5 rounded border text-xs font-medium ${statusClass(d.Status_LPJ)}">${esc(d.Status_LPJ || "Belum Ada")}</span>
+                            ${d.Link_LPJ ? `<a href="${esc(d.Link_LPJ)}" target="_blank" class="text-blue-600 underline text-xs">PDF</a>` : ""}
                           </div>
                         </td>
                         ${editable ? `
-                          <td class="px-3 py-3 text-right whitespace-nowrap no-print">
+                          <td class="px-3 py-3.5 text-right whitespace-nowrap no-print">
                             <div class="inline-flex items-center gap-1">
-                              ${hasProposal ? `<button onclick="openApprovalModal('${esc(d.ID_Dokumen)}')" class="px-2 py-1 rounded bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100 text-[10px] font-semibold" title="Approval Komite">Approval</button>` : ""}
-                              <button onclick="openUploadLpjModal('${esc(d.ID_Dokumen)}')" class="px-2 py-1 rounded bg-slate-50 border border-slate-200 text-slate-700 hover:bg-slate-100 text-[10px] font-semibold" title="Upload LPJ">LPJ</button>
+                              ${hasProposal ? `<button onclick="openApprovalModal('${esc(d.ID_Dokumen)}')" class="px-2.5 py-1 rounded bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold" title="Approval Komite">Approval</button>` : ""}
+                              <button onclick="openUploadLpjModal('${esc(d.ID_Dokumen)}')" class="px-2.5 py-1 rounded bg-slate-50 border border-slate-300 text-slate-700 hover:bg-slate-100 text-xs font-semibold" title="Upload LPJ">LPJ</button>
                               <button onclick="openProposalModal('${esc(d.ID_Dokumen)}')" class="p-1.5 text-slate-600 hover:text-blue-600" title="Edit Pengajuan"><i class="fa-solid fa-pen"></i></button>
                               <button onclick="deleteProposal('${esc(d.ID_Dokumen)}')" class="p-1.5 text-rose-600 hover:text-rose-800" title="Hapus"><i class="fa-solid fa-trash"></i></button>
                             </div>
@@ -1670,30 +1725,30 @@
           </div>
           <div class="bg-white border-[1.5px] border-emerald-400 shadow-sm rounded-xl overflow-hidden">
             <div class="overflow-x-auto">
-              <table class="w-full text-xs">
-                <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
-                  <tr>
-                    <th class="px-4 py-3 text-left w-12">No</th>
+              <table class="w-full text-sm">
+                <thead class="bg-slate-50 border-b-2 border-slate-300 text-slate-700 text-xs">
+                  <tr class="divide-x divide-slate-200">
+                    <th class="px-4 py-3 text-left w-14">No</th>
                     <th class="px-3 py-3 text-left whitespace-nowrap">TP</th>
                     <th class="px-3 py-3 text-left whitespace-nowrap">Semester</th>
                     <th class="px-3 py-3 text-left whitespace-nowrap">Jenis Dana</th>
                     <th class="px-3 py-3 text-left">Sumber Dana</th>
                     <th class="px-3 py-3 text-left whitespace-nowrap">Tanggal</th>
                     <th class="px-3 py-3 text-left">Keterangan</th>
-                    ${editable ? `<th class="px-4 py-3 text-right w-20 no-print">Aksi</th>` : ""}
+                    ${editable ? `<th class="px-4 py-3 text-right w-24 no-print">Aksi</th>` : ""}
                   </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100">
+                <tbody class="divide-y divide-slate-300">
                   ${pendapatan.length === 0 ? `<tr><td colspan="${editable ? 8 : 7}" class="px-4 py-10 text-center text-slate-400">Belum ada data pendapatan.</td></tr>` : pendapatan.map((p, idx) => `
-                    <tr class="hover:bg-slate-50">
-                      <td class="px-4 py-3 font-mono text-slate-500">${idx + 1}</td>
-                      <td class="px-3 py-3 font-semibold whitespace-nowrap">${esc(p.TP || p.Tahun)}</td>
-                      <td class="px-3 py-3 whitespace-nowrap">${esc(p.Semester)}</td>
-                      <td class="px-3 py-3 font-medium whitespace-nowrap">${esc(p.Jenis_Dana)}</td>
-                      <td class="px-3 py-3 font-semibold text-slate-900">${esc(p.Sumber_Dana)}</td>
-                      <td class="px-3 py-3 font-mono text-slate-500 whitespace-nowrap">${esc(p.Tanggal_Input)}</td>
-                      <td class="px-3 py-3 text-slate-500">${esc(p.Keterangan)}</td>
-                      ${editable ? `<td class="px-4 py-3 text-right whitespace-nowrap no-print"><button onclick="openPendapatanModal('${esc(p.ID_Dana)}')" class="p-1.5 text-slate-600 hover:text-blue-600"><i class="fa-solid fa-pen"></i></button><button onclick="deletePendapatan('${esc(p.ID_Dana)}')" class="p-1.5 text-rose-600 hover:text-rose-800"><i class="fa-solid fa-trash"></i></button></td>` : ""}
+                    <tr class="hover:bg-slate-50 divide-x divide-slate-200">
+                      <td class="px-4 py-3.5 font-mono text-slate-600">${idx + 1}</td>
+                      <td class="px-3 py-3.5 font-semibold whitespace-nowrap">${esc(p.TP || p.Tahun)}</td>
+                      <td class="px-3 py-3.5 whitespace-nowrap">${esc(p.Semester)}</td>
+                      <td class="px-3 py-3.5 font-medium whitespace-nowrap">${esc(p.Jenis_Dana)}</td>
+                      <td class="px-3 py-3.5 font-semibold text-slate-900">${esc(p.Sumber_Dana)}</td>
+                      <td class="px-3 py-3.5 font-mono text-slate-600 whitespace-nowrap">${esc(p.Tanggal_Input)}</td>
+                      <td class="px-3 py-3.5 text-slate-600">${esc(p.Keterangan)}</td>
+                      ${editable ? `<td class="px-4 py-3.5 text-right whitespace-nowrap no-print"><button onclick="openPendapatanModal('${esc(p.ID_Dana)}')" class="p-1.5 text-slate-600 hover:text-blue-600"><i class="fa-solid fa-pen"></i></button><button onclick="deletePendapatan('${esc(p.ID_Dana)}')" class="p-1.5 text-rose-600 hover:text-rose-800"><i class="fa-solid fa-trash"></i></button></td>` : ""}
                     </tr>
                   `).join("")}
                 </tbody>
@@ -1814,14 +1869,14 @@
           <div class="bg-white border-[1.5px] border-slate-400 shadow-sm rounded-xl overflow-hidden">
             <div class="overflow-x-auto w-full">
               <table class="w-full min-w-[580px] text-sm whitespace-nowrap">
-                <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs">
-                  <tr><th class="px-4 py-3 text-left w-14">No</th><th class="px-4 py-3 text-left">Bidang</th><th class="px-4 py-3 text-center">Jumlah Kegiatan</th><th class="px-4 py-3 text-right">Total RAB</th><th class="px-4 py-3 text-right">Total Realisasi</th><th class="px-4 py-3 text-right">Saldo</th></tr>
+                <thead class="bg-slate-50 border-b-2 border-slate-300 text-slate-700 text-xs">
+                  <tr class="divide-x divide-slate-200"><th class="px-4 py-3 text-left w-14">No</th><th class="px-4 py-3 text-left">Bidang</th><th class="px-4 py-3 text-center">Jumlah Kegiatan</th><th class="px-4 py-3 text-right">Total RAB</th><th class="px-4 py-3 text-right">Total Realisasi</th><th class="px-4 py-3 text-right">Saldo</th></tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100">
-                  ${rows.map((r) => `<tr><td class="px-4 py-3 font-mono text-slate-500">${r.no}</td><td class="px-4 py-3 font-semibold" style="color:${r.color}">${esc(r.bidang)}</td><td class="px-4 py-3 text-center font-mono tabular-nums">${r.count}</td><td class="px-4 py-3 text-right font-mono tabular-nums">${formatRM(r.rab)}</td><td class="px-4 py-3 text-right font-mono tabular-nums">${formatRM(r.real)}</td><td class="px-4 py-3 text-right font-mono font-semibold tabular-nums">${formatRM(r.saldo)}</td></tr>`).join("")}
+                <tbody class="divide-y divide-slate-300">
+                  ${rows.map((r) => `<tr class="divide-x divide-slate-200 hover:bg-slate-50"><td class="px-4 py-3.5 font-mono text-slate-600">${r.no}</td><td class="px-4 py-3.5 font-semibold" style="color:${r.color}">${esc(r.bidang)}</td><td class="px-4 py-3.5 text-center font-mono tabular-nums">${r.count}</td><td class="px-4 py-3.5 text-right font-mono tabular-nums">${formatRM(r.rab)}</td><td class="px-4 py-3.5 text-right font-mono tabular-nums">${formatRM(r.real)}</td><td class="px-4 py-3.5 text-right font-mono font-semibold tabular-nums">${formatRM(r.saldo)}</td></tr>`).join("")}
                 </tbody>
                 <tfoot class="bg-slate-900 text-white font-bold">
-                  <tr><td colspan="2" class="px-4 py-3">GRAND TOTAL</td><td class="px-4 py-3 text-center font-mono tabular-nums">${gc}</td><td class="px-4 py-3 text-right font-mono tabular-nums">${formatRM(gr)}</td><td class="px-4 py-3 text-right font-mono tabular-nums">${formatRM(gx)}</td><td class="px-4 py-3 text-right font-mono tabular-nums">${formatRM(gr - gx)}</td></tr>
+                  <tr class="divide-x divide-slate-700"><td colspan="2" class="px-4 py-3.5">GRAND TOTAL</td><td class="px-4 py-3.5 text-center font-mono tabular-nums">${gc}</td><td class="px-4 py-3.5 text-right font-mono tabular-nums">${formatRM(gr)}</td><td class="px-4 py-3.5 text-right font-mono tabular-nums">${formatRM(gx)}</td><td class="px-4 py-3.5 text-right font-mono tabular-nums">${formatRM(gr - gx)}</td></tr>
                 </tfoot>
               </table>
             </div>
@@ -1906,10 +1961,10 @@
           </div>
           <div class="bg-white border-[1.5px] border-blue-400 shadow-sm rounded-xl overflow-hidden">
             <div class="overflow-x-auto">
-              <table class="w-full text-xs">
-                <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
-                  <tr>
-                    <th class="px-4 py-3 text-left w-12">No</th>
+              <table class="w-full text-sm">
+                <thead class="bg-slate-50 border-b-2 border-slate-300 text-slate-700 text-xs">
+                  <tr class="divide-x divide-slate-200">
+                    <th class="px-4 py-3 text-left w-14">No</th>
                     <th class="px-3 py-3 text-left whitespace-nowrap">Tahun Pelajaran</th>
                     <th class="px-3 py-3 text-left whitespace-nowrap">Semester</th>
                     <th class="px-3 py-3 text-left whitespace-nowrap">Rentang Bulan</th>
@@ -1919,22 +1974,22 @@
                     ${editable ? `<th class="px-4 py-3 text-right whitespace-nowrap no-print">Aksi</th>` : ""}
                   </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100">
+                <tbody class="divide-y divide-slate-300">
                   ${STATE.periode.length === 0 ? `<tr><td colspan="${editable ? 8 : 7}" class="px-4 py-10 text-center text-slate-400">Belum ada periode Tahun Pelajaran.</td></tr>` : STATE.periode.map((p, idx) => {
                     const isAktif = p.Status === "Aktif";
                     const stCls = isAktif ? "text-emerald-700 bg-emerald-50 border-emerald-200" : (p.Status === "Perencanaan" ? "text-blue-700 bg-blue-50 border-blue-200" : "text-slate-600 bg-slate-100 border-slate-200");
                     return `
-                      <tr class="hover:bg-slate-50">
-                        <td class="px-4 py-3 font-mono text-slate-500">${idx + 1}</td>
-                        <td class="px-3 py-3 font-bold text-slate-900 whitespace-nowrap">TP ${esc(p.Tahun_Pelajaran)}</td>
-                        <td class="px-3 py-3 whitespace-nowrap">${String(p.Semester || "").toLowerCase().includes("semester") ? esc(p.Semester) : `Semester ${esc(p.Semester)} (${esc(p.Label_Semester)})`}</td>
-                        <td class="px-3 py-3 whitespace-nowrap text-slate-700">${esc(p.Bulan_Mulai)} – ${esc(p.Bulan_Selesai)}</td>
-                        <td class="px-3 py-3 font-mono text-slate-500 whitespace-nowrap">${esc(p.Tanggal_Mulai)} s/d ${esc(p.Tanggal_Selesai)}</td>
-                        <td class="px-3 py-3 text-center whitespace-nowrap"><span class="px-2 py-0.5 rounded border text-[10px] font-semibold ${stCls}">${esc(p.Status)}</span></td>
-                        <td class="px-3 py-3 text-slate-500">${esc(p.Keterangan)}</td>
+                      <tr class="hover:bg-slate-50 divide-x divide-slate-200">
+                        <td class="px-4 py-3.5 font-mono text-slate-600">${idx + 1}</td>
+                        <td class="px-3 py-3.5 font-bold text-slate-900 whitespace-nowrap">TP ${esc(p.Tahun_Pelajaran)}</td>
+                        <td class="px-3 py-3.5 whitespace-nowrap">${String(p.Semester || "").toLowerCase().includes("semester") ? esc(p.Semester) : `Semester ${esc(p.Semester)} (${esc(p.Label_Semester)})`}</td>
+                        <td class="px-3 py-3.5 whitespace-nowrap text-slate-700">${esc(p.Bulan_Mulai)} – ${esc(p.Bulan_Selesai)}</td>
+                        <td class="px-3 py-3.5 font-mono text-slate-600 whitespace-nowrap">${esc(p.Tanggal_Mulai)} s/d ${esc(p.Tanggal_Selesai)}</td>
+                        <td class="px-3 py-3.5 text-center whitespace-nowrap"><span class="px-2.5 py-1 rounded border text-xs font-semibold ${stCls}">${esc(p.Status)}</span></td>
+                        <td class="px-3 py-3.5 text-slate-600">${esc(p.Keterangan)}</td>
                         ${editable ? `
-                          <td class="px-4 py-3 text-right whitespace-nowrap no-print">
-                            ${!isAktif ? `<button onclick="setActivePeriode('${esc(p.ID_Periode)}')" class="px-2 py-1 mr-1 rounded border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[10px] font-semibold">Jadikan Aktif</button>` : ""}
+                          <td class="px-4 py-3.5 text-right whitespace-nowrap no-print">
+                            ${!isAktif ? `<button onclick="setActivePeriode('${esc(p.ID_Periode)}')" class="px-2.5 py-1 mr-1 rounded border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold">Jadikan Aktif</button>` : ""}
                             <button onclick="openPeriodeModal('${esc(p.ID_Periode)}')" class="p-1.5 text-slate-600 hover:text-blue-600" title="Edit"><i class="fa-solid fa-pen"></i></button>
                             <button onclick="deletePeriode('${esc(p.ID_Periode)}')" class="p-1.5 text-rose-600 hover:text-rose-800" title="Hapus"><i class="fa-solid fa-trash"></i></button>
                           </td>
@@ -2129,10 +2184,11 @@
         const json = await res.json();
         if (json && json.ok && Array.isArray(json.usernames) && json.usernames.length > 0) {
           STATE.usernames = json.usernames.map((u) => String(u).trim()).filter(Boolean);
+          saveCachedUsernames(STATE.usernames);
           renderLoginUsernames();
         }
       } catch (e) {
-        // Pakai daftar default jika Code.gs live belum di-deploy ulang
+        // Pakai daftar cache atau default jika Code.gs live belum di-deploy ulang
       }
     }
 
@@ -2184,14 +2240,26 @@
           return;
         }
 
-        if (json.access) STATE.access = json.access;
-        if (Array.isArray(json.usernames) && json.usernames.length > 0) {
-          STATE.usernames = json.usernames.map((u) => String(u).trim()).filter(Boolean);
-        }
         STATE.authUser = { username };
         sessionStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(STATE.authUser));
-        showAppShell(true);
-        loadAllData(false);
+
+        if (Array.isArray(json.kegiatan)) {
+          // Payload lengkap langsung diterima dari response login (1 kali request saja!)
+          applyLoadedPayload(json, false);
+          showAppShell(true);
+          renderGlobalPeriodeSelect();
+          updateHeaderUI();
+          render();
+          document.getElementById("syncToast").classList.add("hidden");
+        } else {
+          if (json.access) STATE.access = json.access;
+          if (Array.isArray(json.usernames) && json.usernames.length > 0) {
+            STATE.usernames = json.usernames.map((u) => String(u).trim()).filter(Boolean);
+            saveCachedUsernames(STATE.usernames);
+          }
+          showAppShell(true);
+          loadAllData(false);
+        }
       } catch (err) {
         setLoginError(err && err.message ? err.message : "Gagal menghubungi server.");
       } finally {
@@ -2208,6 +2276,7 @@
     }
 
     function initApp() {
+      loadCachedUsernames();
       renderSidebarBidang();
       renderGlobalPeriodeSelect();
       renderLoginUsernames();
@@ -2217,8 +2286,16 @@
           const parsed = JSON.parse(saved);
           if (parsed && parsed.username) {
             STATE.authUser = parsed;
+            const hasCache = loadLocalCache();
             showAppShell(true);
-            loadAllData(false);
+            if (hasCache) {
+              renderGlobalPeriodeSelect();
+              updateHeaderUI();
+              render();
+              loadAllData(false, true);
+            } else {
+              loadAllData(false, false);
+            }
             return;
           }
         }
