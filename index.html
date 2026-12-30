@@ -211,7 +211,7 @@
         </div>
         <div class="text-right">
           <div>Disusun Oleh,</div>
-          <div class="font-semibold">Bendahara DDKS</div>
+          <div class="font-semibold">Bendahara</div>
           <div class="h-14"></div>
           <div class="font-bold underline" id="printBendahara">Bendahara</div>
         </div>
@@ -331,7 +331,7 @@
       pengaturan: [
         { Kategori: "Identitas", Key_Name: "Nama_Sekolah", Value: "Sekolah Indonesia", Keterangan: "Nama resmi sekolah" },
         { Kategori: "Identitas", Key_Name: "Kepala_Sekolah", Value: "Drs. H. Ahmad Suryadi", Keterangan: "Kepala sekolah" },
-        { Kategori: "Identitas", Key_Name: "Bendahara", Value: "Budi Siswanto, S.Pd", Keterangan: "Bendahara DDKS" },
+        { Kategori: "Identitas", Key_Name: "Bendahara", Value: "Budi Siswanto, S.Pd", Keterangan: "Bendahara" },
         { Kategori: "Identitas", Key_Name: "Ketua_Komite", Value: "", Keterangan: "Ketua Komite" },
         { Kategori: "Identitas", Key_Name: "Wakasek_Kurikulum", Value: "", Keterangan: "Wakasek Kurikulum" },
         { Kategori: "Identitas", Key_Name: "Wakasek_Kesiswaan", Value: "", Keterangan: "Wakasek Kesiswaan" },
@@ -2163,7 +2163,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
               <div><label class="font-semibold block mb-1">Nama Sekolah</label><input id="setSekolah" ${editable ? "" : "disabled"} value="${esc(getSetting("Nama_Sekolah", ""))}" class="w-full h-10 px-3 border border-slate-300 rounded-lg disabled:bg-slate-100" /></div>
               <div><label class="font-semibold block mb-1">Kepala Sekolah</label><input id="setKepsek" ${editable ? "" : "disabled"} value="${esc(getSetting("Kepala_Sekolah", ""))}" class="w-full h-10 px-3 border border-slate-300 rounded-lg disabled:bg-slate-100" /></div>
-              <div><label class="font-semibold block mb-1">Bendahara DDKS</label><input id="setBendahara" ${editable ? "" : "disabled"} value="${esc(getSetting("Bendahara", ""))}" class="w-full h-10 px-3 border border-slate-300 rounded-lg disabled:bg-slate-100" /></div>
+              <div><label class="font-semibold block mb-1">Bendahara</label><input id="setBendahara" ${editable ? "" : "disabled"} value="${esc(getSetting("Bendahara", ""))}" class="w-full h-10 px-3 border border-slate-300 rounded-lg disabled:bg-slate-100" /></div>
               <div><label class="font-semibold block mb-1">Ketua Komite</label><input id="setKetuaKomite" ${editable ? "" : "disabled"} value="${esc(getSetting("Ketua_Komite", ""))}" placeholder="Untuk tanda tangan laporan keseluruhan" class="w-full h-10 px-3 border border-slate-300 rounded-lg disabled:bg-slate-100" /></div>
               <div class="sm:col-span-2"><label class="font-semibold block mb-1">ID Folder Drive</label><input id="setFolder" ${editable ? "" : "disabled"} value="${esc(getSetting("ID_Folder_Drive", "1bGCFivjuPBUOO1JS3ofjjqTnxfytBMxH"))}" class="w-full h-10 px-3 border border-slate-300 rounded-lg font-mono disabled:bg-slate-100" /></div>
             </div>
@@ -2198,7 +2198,7 @@
       const items = [
         { Kategori: "Identitas", Key_Name: "Nama_Sekolah", Value: document.getElementById("setSekolah").value.trim(), Keterangan: "Nama sekolah" },
         { Kategori: "Identitas", Key_Name: "Kepala_Sekolah", Value: document.getElementById("setKepsek").value.trim(), Keterangan: "Kepala sekolah" },
-        { Kategori: "Identitas", Key_Name: "Bendahara", Value: document.getElementById("setBendahara").value.trim(), Keterangan: "Bendahara DDKS" },
+        { Kategori: "Identitas", Key_Name: "Bendahara", Value: document.getElementById("setBendahara").value.trim(), Keterangan: "Bendahara" },
         { Kategori: "Identitas", Key_Name: "Ketua_Komite", Value: document.getElementById("setKetuaKomite").value.trim(), Keterangan: "Ketua Komite" },
         { Kategori: "Identitas", Key_Name: "Wakasek_Kurikulum", Value: document.getElementById("setWakasekKurikulum").value.trim(), Keterangan: "Wakasek Kurikulum" },
         { Kategori: "Identitas", Key_Name: "Wakasek_Kesiswaan", Value: document.getElementById("setWakasekKesiswaan").value.trim(), Keterangan: "Wakasek Kesiswaan" },
@@ -2866,7 +2866,7 @@
             </div>
             <div class="text-center">
               <div>Kuala Lumpur, ${esc(tanggalCetak)}</div>
-              <div class="font-semibold">Bendahara DDKS</div>
+              <div class="font-semibold">Bendahara</div>
               <div class="h-16"></div>
               ${bendaharaName ? `<div class="font-bold underline">${esc(bendaharaName)}</div>` : `<div class="inline-block w-48 border-b border-slate-800">&nbsp;</div>`}
             </div>
@@ -3103,10 +3103,10 @@
         }
         doc.line(leftSigX - lineHalf, sigY + 23.2, leftSigX + lineHalf, sigY + 23.2);
 
-        // Baris 1 Kanan: Bendahara DDKS
+        // Baris 1 Kanan: Bendahara
         doc.setFont("helvetica", "normal");
         doc.text(`Kuala Lumpur, ${tanggalCetak}`, rightSigX, sigY, { align: "center" });
-        doc.text("Bendahara DDKS", rightSigX, sigY + 4.5, { align: "center" });
+        doc.text("Bendahara", rightSigX, sigY + 4.5, { align: "center" });
         if (bendaharaName) {
           doc.setFont("helvetica", "bold");
           doc.text(bendaharaName, rightSigX, sigY + 22, { align: "center" });
